@@ -305,6 +305,7 @@ struct AppGroupHubView: View {
 
         \(c2)
         DOMAIN,gspe1-ssl.ls.apple.com,\(policy)
+        DOMAIN,api-siri-prod.apple.com,\(policy)
         DOMAIN-SUFFIX,issuer.apple.com,\(policy)
         DOMAIN-SUFFIX,ropes.apple.com,\(policy)
         DOMAIN,mask-api.icloud.com,\(policy)
@@ -355,6 +356,7 @@ struct AppGroupHubView: View {
             - "+.smoot.apple.com"
             - "+.push.apple.com"
             - "gspe1-ssl.ls.apple.com"
+            - "api-siri-prod.apple.com"
             - "mask-api.icloud.com"
             - "mask.icloud.com"
             - "mask-h2.icloud.com"
@@ -374,6 +376,7 @@ struct AppGroupHubView: View {
 
           \(sc2)
           - DOMAIN,gspe1-ssl.ls.apple.com,\(policy)
+          - DOMAIN,api-siri-prod.apple.com,\(policy)
           - DOMAIN-SUFFIX,issuer.apple.com,\(policy)
           - DOMAIN-SUFFIX,ropes.apple.com,\(policy)
           - DOMAIN,mask-api.icloud.com,\(policy)

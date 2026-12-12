@@ -41,12 +41,14 @@ enum KeypadID: String, CaseIterable {
         return files.map { prefix + keyFragment + $0 }
     }
     
-    func getAccentedFileName() -> String {
+    func getAccentedFileName(withPrefix prefix: String? = nil) -> String {
+        let resolvedPrefix = prefix ?? kp.getFileRegCode()
+        let names = self.fileNames(withPrefix: resolvedPrefix)
         let appearance = UIScreen.main.traitCollection.userInterfaceStyle
         switch appearance {
-        case .light: return self.fileNames[0]
-        case .dark: return self.fileNames[1]
-        default: return self.fileNames[0]
+        case .light: return names[0]
+        case .dark: return names[1]
+        default: return names[0]
         }
     }
 }
@@ -91,8 +93,16 @@ let emptyKeypadArray = [
 ]
 
 enum KPMsg {
-    static var resetWarn: String { L("重置后将丢失当前正在编辑的按键图案以及“电话”应用中已生效的拨号主题。") }
-    static var applyComp: String { L("若要使拨号按键生效，请打开“电话”应用并切换深浅色外观直至自定义按键显示，或直接重启设备。切勿在后台强行上滑关闭“电话”应用！") }
+    static var resetWarn: String {
+        LocalizationManager.isEnglish
+            ? "Resetting clears your current edits and restores the stock Phone dialer keypad."
+            : "重置将清空当前编辑的按键图案，并恢复“电话”应用默认拨号键盘。"
+    }
+    static var applyComp: String {
+        LocalizationManager.isEnglish
+            ? "Open the Phone app and toggle Light/Dark appearance (or reboot) to refresh the dialer. Do not force-close Phone from the App Switcher."
+            : "打开“电话”应用并切换一次深浅色外观（或直接重启手机）即可生效；请勿在后台上滑强退“电话”应用。"
+    }
 }
 
 let kp = KeypadManager()
@@ -112,25 +122,70 @@ final class KeypadManager: ObservableObject {
         }
     }
     
-    // fun...
-    func getFileRegCode() -> String {
+    /// Extracts `<localePrefix>` and `<digit/*/#>` from a TelephonyUI PNG filename such as
+    /// `en-2-A B C--mask.png`, `other-1---white.png`, or `zh-Hans-2-A B C--mask.png`.
+    nonisolated static func parseTelephonyFileName(_ fileName: String) -> (prefix: String, keyToken: String)? {
+        guard fileName.lowercased().hasSuffix(".png") else { return nil }
+        let ns = fileName as NSString
+        guard let regex = try? NSRegularExpression(pattern: "-([0-9*#])-"),
+              let match = regex.firstMatch(in: fileName, range: NSRange(location: 0, length: ns.length)),
+              match.range.location > 0,
+              match.numberOfRanges >= 2 else {
+            return nil
+        }
+        let prefix = ns.substring(to: match.range.location)
+        let keyToken = ns.substring(with: match.range(at: 1))
+        guard !prefix.isEmpty, !keyToken.isEmpty else { return nil }
+        return (prefix, keyToken)
+    }
+
+    /// Collects all locale prefixes currently present in `TelephonyUI-10` plus `other` and `en`,
+    /// ordered so the current system language preference comes first.
+    func targetFilePrefixes() -> [String] {
+        var ordered = [String]()
+        func appendUnique(_ raw: String) {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, !ordered.contains(trimmed) else { return }
+            ordered.append(trimmed)
+        }
+
+        let prefersChinese = (Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") == true)
+        if prefersChinese {
+            appendUnique("other")
+        }
+
         let base = mpContainerPath()
         if !base.isEmpty {
             let tpURL = URL(fileURLWithPath: base).appendingPathComponent("Library/Caches/TelephonyUI-10")
             if let tpURLs = try? fm.contentsOfDirectory(at: tpURL, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) {
-                for fileURL in tpURLs where fileURL.pathExtension.lowercased() == "png" {
-                    let split = fileURL.lastPathComponent.split(separator: "-").map { String($0) }
-                    if let first = split.first, !first.isEmpty, first != "other" {
-                        UserDefaults.standard.set(first, forKey: Self.savedRegCodeKey)
-                        return first
+                for fileURL in tpURLs {
+                    if let parsed = Self.parseTelephonyFileName(fileURL.lastPathComponent) {
+                        appendUnique(parsed.prefix)
                     }
                 }
             }
         }
-        if let cached = UserDefaults.standard.string(forKey: Self.savedRegCodeKey), !cached.isEmpty, cached != "other" {
-            return cached
+
+        if let cached = UserDefaults.standard.string(forKey: Self.savedRegCodeKey), !cached.isEmpty {
+            appendUnique(cached)
         }
-        return "other"
+
+        // Always cover both `other` (used by Simplified/Traditional Chinese & non-localized dialpads) and `en`
+        appendUnique("other")
+        appendUnique("en")
+        if prefersChinese {
+            appendUnique("zh-Hans")
+            appendUnique("zh")
+        }
+        return ordered
+    }
+
+    // fun...
+    func getFileRegCode() -> String {
+        let prefixes = targetFilePrefixes()
+        let primary = prefixes.first ?? "other"
+        UserDefaults.standard.set(primary, forKey: Self.savedRegCodeKey)
+        return primary
     }
     
     func updateKeypadItem(forID id: KeypadID, withData data: Data, ogData: Data? = nil) {
@@ -162,7 +217,7 @@ final class KeypadManager: ObservableObject {
         _ = wq.grantAccess(path: tpURL.path)
         var failed = 0
         var appliedAny = false
-        let targetPrefix = getFileRegCode()
+        let targetPrefixes = targetFilePrefixes()
         for item in mpKeypad {
             // Skip untouched/empty keypad buttons instead of writing 0-byte PNGs (SEC-M4-06)
             guard !item.imgData.isEmpty else { continue }
@@ -171,20 +226,22 @@ final class KeypadManager: ObservableObject {
                 failed += 1
                 continue
             }
-            let files = item.kpID.fileNames(withPrefix: targetPrefix)
-            for fileName in files {
-                let finalURL = tpURL.appendingPathComponent(fileName)
-                do {
-                    if fm.fileExists(atPath: finalURL.path) {
-                        let res = writeFileAtomically(item.imgData, to: finalURL)
-                        if !res.0 { throw res.1 }
-                    } else {
-                        try item.imgData.write(to: finalURL, options: .atomic)
+            for targetPrefix in targetPrefixes {
+                let files = item.kpID.fileNames(withPrefix: targetPrefix)
+                for fileName in files {
+                    let finalURL = tpURL.appendingPathComponent(fileName)
+                    do {
+                        if fm.fileExists(atPath: finalURL.path) {
+                            let res = writeFileAtomically(item.imgData, to: finalURL)
+                            if !res.0 { throw res.1 }
+                        } else {
+                            try item.imgData.write(to: finalURL, options: .atomic)
+                        }
+                        appliedAny = true
+                    } catch {
+                        print("(kp) failed to write image data (\(fileName)): \(error.localizedDescription)")
+                        failed += 1
                     }
-                    appliedAny = true
-                } catch {
-                    print("(kp) failed to write image data: \(error.localizedDescription)")
-                    failed += 1
                 }
             }
         }
@@ -202,11 +259,13 @@ final class KeypadManager: ObservableObject {
             }
             guard !base.isEmpty, wq.grantAccess(path: base).0 else { return false }
             let filesURL = URL(fileURLWithPath: base).appendingPathComponent("Library/Caches/TelephonyUI-10")
-            let targetPrefix = getFileRegCode()
+            var cleanupPrefixes = Set(targetFilePrefixes())
+            cleanupPrefixes.formUnion(["other", "en", "zh", "zh-Hans", "zh-Hant"])
             var targetNames = Set<String>()
             for item in mpKeypad {
-                for fn in item.kpID.fileNames(withPrefix: targetPrefix) { targetNames.insert(fn) }
-                for fn in item.kpID.fileNames(withPrefix: "other") { targetNames.insert(fn) }
+                for prefix in cleanupPrefixes {
+                    for fn in item.kpID.fileNames(withPrefix: prefix) { targetNames.insert(fn) }
+                }
             }
             if fm.fileExists(atPath: filesURL.path) {
                 _ = wq.grantAccess(path: filesURL.path)
@@ -247,27 +306,32 @@ final class KeypadManager: ObservableObject {
     }
     
     func getCurrentKeypads(size: KPSize = KPSize.defSize, custW: Int = 0, custH: Int = 0, saveOgData: Bool = false) {
-        do {
-            let filesURL = URL(fileURLWithPath: mpContainerPath()).appendingPathComponent("Library/Caches/TelephonyUI-10")
-            for kpId in KeypadID.allCases {
-                let fileName = kpId.getAccentedFileName()
-                let url = filesURL.appendingPathComponent(fileName)
-                let data = try Data(contentsOf: url)
-                let imgData = {
-                    switch size {
-                    case .defSize: return resizeAndRet(withData: data, isDefault: true)
-                    case .custom: return resizeAndRet(withData: data, customSize: CGSize(width: custW, height: custH))
-                    default: return resizeAndRet(withData: data, newSize: size.float)
-                    }
-                }()
-                if saveOgData {
-                    updateKeypadItem(forID: kpId, withData: imgData, ogData: imgData)
-                } else {
-                    updateKeypadItem(forID: kpId, withData: imgData)
+        let base = mpContainerPath()
+        guard !base.isEmpty else { return }
+        let filesURL = URL(fileURLWithPath: base).appendingPathComponent("Library/Caches/TelephonyUI-10")
+        let candidatePrefixes = targetFilePrefixes()
+        for kpId in KeypadID.allCases {
+            var loadedData: Data?
+            for prefix in candidatePrefixes {
+                let url = filesURL.appendingPathComponent(kpId.getAccentedFileName(withPrefix: prefix))
+                if let d = try? Data(contentsOf: url), !d.isEmpty {
+                    loadedData = d
+                    break
                 }
             }
-        } catch {
-            // keypads could've been reset so nothing to log here, logs are just gonna spit out nonsense
+            guard let data = loadedData else { continue }
+            let imgData = {
+                switch size {
+                case .defSize: return resizeAndRet(withData: data, isDefault: true)
+                case .custom: return resizeAndRet(withData: data, customSize: CGSize(width: custW, height: custH))
+                default: return resizeAndRet(withData: data, newSize: size.float)
+                }
+            }()
+            if saveOgData {
+                updateKeypadItem(forID: kpId, withData: imgData, ogData: imgData)
+            } else {
+                updateKeypadItem(forID: kpId, withData: imgData)
+            }
         }
     }
     
@@ -345,25 +409,14 @@ final class KeypadManager: ObservableObject {
                 var count = 0
                 var matchedIDs = Set<KeypadID>()
                 for itemURL in fileURLs {
-                    let split = itemURL.lastPathComponent.split(separator: "-").map { String($0) }
-                    let apprName: String = {
-                        if split.indices.contains(3) {
-                            let appearance = String(split[3].split(separator: ".")[0])
-                            if acceptedAppearances.contains(appearance) {
-                                return split[3]
-                            }
-                        }
-                        if split.indices.contains(2) {
-                            let appearance = String(split[2].split(separator: ".")[0])
-                            if acceptedAppearances.contains(appearance) {
-                                return split[2]
-                            }
-                        }
-                        return ""
-                    }()
-                    guard !apprName.isEmpty, split.indices.contains(1) else { continue }
-                    let keyNum = split[1]
-                    if let id = KeypadID.allCases.first(where: { $0.fileNames.contains { $0.contains("-\(keyNum)-") && $0.contains(apprName) } }),
+                    let leaf = itemURL.lastPathComponent
+                    guard let parsed = Self.parseTelephonyFileName(leaf) else { continue }
+                    let keyNum = parsed.keyToken
+                    let stem = (leaf as NSString).deletingPathExtension
+                    let tailTokens = stem.split(separator: "-").map { String($0) }
+                    let matchedAppearance = tailTokens.reversed().first(where: { acceptedAppearances.contains($0) }) ?? ""
+                    guard !matchedAppearance.isEmpty else { continue }
+                    if let id = KeypadID.allCases.first(where: { $0.keyFragment.hasPrefix("-\(keyNum)-") }),
                        !matchedIDs.contains(id) {
                         let data = try Data(contentsOf: itemURL)
                         updateKeypadItem(forID: id, withData: data, ogData: data)

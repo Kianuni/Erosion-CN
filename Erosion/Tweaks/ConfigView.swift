@@ -15,9 +15,21 @@ enum CNURL {
 }
 
 enum CNMsg {
-    static var supWarning: String { L("在个人零售版 iOS 设备上强行写入 IsSupervised=true 极易触发 Setup.app 远程管理向导无限循环锁死（Setup Assistant Loop / 403 死锁）甚至无法进入桌面！防白苹果护栏已永久禁用开启监管模式；如曾通过旧版或其他工具误开启过，可在下方“伪监管残留死锁体检”中一键单独清理。") }
-    static var resetInfo: String { L("点击“确认”后，将安全清除锁屏底部文字与设备资产铭牌，并恢复或清理残留的监管配置文件。") }
-    static var assetTagInfo: String { L("[测试特性] AssetTagInformation 是系统配置描述文件中的原生资产铭牌字段，可在锁屏界面底部或关于本机中展示防丢联系方式或设备编号，不修改任何系统二进制或监管标记。") }
+    static var supWarning: String {
+        LocalizationManager.isEnglish
+            ? "Forcing IsSupervised=true on retail devices frequently locks iOS in an infinite Setup Assistant Remote Management loop. Enabling fake supervision is permanently disabled; if an older tool left residue behind, use the scanner below to clean it safely."
+            : "在个人零售机上强写 IsSupervised=true 极易引发开机激活向导死锁（403 循环），护栏已永久禁用开启监管；若曾被其他工具写入残留，可在下方体检区一键清理。"
+    }
+    static var resetInfo: String {
+        LocalizationManager.isEnglish
+            ? "Clears lock-screen footnote text, asset tags, and leftover fake supervision plists."
+            : "确认后将清除锁屏底部文字、资产铭牌并清理伪监管残留配置。"
+    }
+    static var assetTagInfo: String {
+        LocalizationManager.isEnglish
+            ? "Writes the native AssetTagInformation field to display lost-and-found contact info or an asset ID on the Lock Screen and in About without touching system binaries or supervision flags."
+            : "使用系统原生 AssetTagInformation 字段，在锁屏底部与“关于本机”显示防丢联系方式或编号，不改动监管标记。"
+    }
 }
 
 private enum CloudConfigAuditState {

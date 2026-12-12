@@ -159,7 +159,27 @@ struct GestaltView: View {
                             }
                         }
                         if !isChargeLimitHD() || mgOverrideGates {
-                            PlainToggle(L("启用 80% 充电上限"), minVrs: 17.0, isOn: store.mgKeyBinding([MGKey.chargeLim]))
+                            let chargeLimBinding = store.mgKeyBinding([MGKey.chargeLim])
+                            let chargeLimOn = chargeLimBinding.wrappedValue
+                            let unsupportedPMU = !isChargeLimitHD()
+                            PlainToggle(
+                                L("启用 80% 充电上限"),
+                                subtitle: unsupportedPMU
+                                    ? (chargeLimOn
+                                        ? (LocalizationManager.isEnglish
+                                            ? "⚠️ Unsupported PMU: causes Settings → Battery Health to spin infinitely. Turn off & reboot to fix"
+                                            : "⚠️ 旧机型电源芯片不支持此接口，会导致「电池健康」一直转圈，请关闭并重启恢复")
+                                        : (LocalizationManager.isEnglish
+                                            ? "Auto-locked: Requires iPhone 15+ PMU (enabling on older devices freezes Battery Health)"
+                                            : "已自动防呆锁定：需 iPhone 15+ 电源芯片（旧机型强开会导致「电池健康」无限转圈）"))
+                                    : "",
+                                infoType: unsupportedPMU ? .warning : .info,
+                                infoTitle: LocalizationManager.isEnglish ? "80% Charge Limit Hardware Notice" : "80% 充电上限硬件说明",
+                                infoMessage: MGMsg.chargeLimitInfo,
+                                minVrs: 17.0,
+                                isOn: chargeLimBinding
+                            )
+                            .disabled(unsupportedPMU && !mgOverrideGates && !chargeLimOn)
                         }
                         if !isBootChimeHD() || mgOverrideGates {
                             PlainToggle(L("启用开机提示音"), isOn: store.mgKeyBinding([MGKey.bootChime]))

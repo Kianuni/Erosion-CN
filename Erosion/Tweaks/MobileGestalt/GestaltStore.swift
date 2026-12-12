@@ -29,53 +29,226 @@ enum MGRegionUnlockMode: String, CaseIterable, Identifiable {
 
 enum MGMsg {
     // warnings
-    static var region: String { L("开启后默认把销售地区改为完整美版 (LL + LL/A) 并映射对应美版监管型号 (Axxxx)；你也可在下方子选项切换为「仅改区域代码 LL（保留 CH/A 后缀与双卡兼容）」。请遵守当地法律法规并自行承担使用风险。") }
-    static var regionModeInfo: String { L("【地区修改模式细化说明】\n\n1. 完整美版 LL + LL/A（默认）：\n同时将区域代码改为 LL、系统销售地区改为 LL/A，并自动填入对应的美版监管型号 (Axxxx)，跨区域受限特性（海外版 Apple 智能、快门静音、健康区域特性等）一致性最完整。\n\n2. 仅改区域代码 LL（保留 CH/A 后缀与双卡兼容）：\n仅将区域代码 (RegionCode) 改为 LL，完整保留原机的销售地区后缀（如 CH/A）与原厂监管型号。既可满足基础 Apple 智能准入、让「设置 -> 关于本机」型号末尾继续显示 CH/A，也能避免国行双实体卡槽 + eSIM 机型（如 18 Pro / Pro Max）因映射无卡槽美版型号引发基带卡槽冲突。") }
+    static var region: String {
+        LocalizationManager.isEnglish
+            ? "Defaults to Full US (LL + LL/A) with a matching US regulatory model (Axxxx). You can switch to \"Region Code LL Only\" below to keep CH/A dual-SIM compatibility. Use at your own risk."
+            : "开启后默认改为完整美版 (LL + LL/A) 并填入对应美版监管型号；如需保留国行双实体卡槽与 eSIM 兼容，可在下方切为「仅改区域代码 LL」。请遵守当地法规并自行承担风险。"
+    }
+    static var regionModeInfo: String {
+        LocalizationManager.isEnglish
+            ? "1. Full US (LL + LL/A, Default):\nSets RegionCode to LL, RegionInfo/Sysconfig to LL/A, and maps the matching US regulatory model (Axxxx) for maximum cross-region feature consistency.\n\n2. Region Code LL Only (Keeps CH/A & Dual-SIM):\nChanges only RegionCode to LL while keeping your factory CH/A suffix and regulatory model — unlocks baseline Apple Intelligence without triggering eSIM-only US baseband conflicts on dual-SIM models."
+            : "1. 完整美版 LL + LL/A（默认）：\n同步修改区域代码 (LL)、销售地区 (LL/A) 与对应美版监管型号 (Axxxx)，跨区特性兼容性最完整。\n\n2. 仅改区域代码 LL（保留 CH/A 与双卡兼容）：\n只把区域代码改为 LL，保留原机 CH/A 后缀与原厂监管型号。既满足基础 Apple 智能准入，也能避免国行双实体卡 + eSIM 机型（如 18 Pro 系列）因映射无卡槽美版型号引发卡槽冲突。"
+    }
     static var ipadOS: String { L("如果你当前设置了字母数字混合锁屏密码，请切勿开启此项！开启后也切勿关闭“在台前调度中显示程序坞”，否则会导致设备软砖（白苹果循环）。启用 iPadOS 界面后可能出现界面错位、部分应用不兼容等问题。") }
-    static var support: String { L("请提前备份重要数据！如果某项修改未按预期生效，请勿向官方仓库提交支持请求。许多功能同时受限于设备硬件与 Apple 服务器策略，所有修改均需自行承担风险。") }
-    static var mgReset: String { L("重置 MobileGestalt 将删除系统原始缓存文件并让系统在重启时重新生成。这有助于彻底清除无法还原的修改，但存在极低概率引发异常，请谨慎操作。") }
+    static var support: String {
+        LocalizationManager.isEnglish
+            ? "Back up important data first. Some features depend on physical hardware or Apple server policies and may not work on every device. All modifications are at your own risk."
+            : "修改前请备份重要数据。部分功能同时受物理硬件与苹果服务端策略限制，未必在所有机型生效，修改风险需自行承担。"
+    }
+    static var mgReset: String {
+        LocalizationManager.isEnglish
+            ? "Deletes the current MobileGestalt cache file so iOS regenerates a clean factory cache from hardware fuses on your next reboot."
+            : "删除当前 MobileGestalt 缓存文件，重启后系统会直接从主板硬件重新生成纯净原厂配置，适合彻底清除历史残留。"
+    }
     
     // info
-    static var liquidGlass: String { L("开启后将使用 iOS 26/27 液态玻璃 (Liquid Glass) 的低性能开销渲染模式，可降低 GPU 负载、减少机身发热并节省电量（注销或重启后生效）。") }
-    static var chinaCacheUnlock: String { L("通过从本机内存加载的系统库 (libMobileGestalt.dylib) 实时动态解析二进制 CacheData 槽位偏移，将国行底层限制标记 green-tea 设为 false、not-green-tea 设为 true。\n\n• 可在所有国行设备上解锁 FaceTime 音频（语音通话）与 AI 底层区域准入；\n• 在自带物理 eSIM 芯片的国行机型（如 iPhone Air、iPhone 18 系列等内置 eUICC 芯片机型）上，可解除系统层针对境外 eSIM 的地理围栏拦截（注：常规纯双实体卡槽国行主板物理空焊 eUICC 芯片，无法通过纯软件写入虚拟卡）。\n\n⚠️ 注意：在 iOS 26/27 中，国行特有的单应用三态联网菜单（“关闭 / 无线局域网 / 无线局域网与蜂窝数据”）同样受 green-tea 标记控制。即使保持下方“无线局域网改 Wi-Fi”关闭，开启本项解除国行底层限制后，系统网络权限也会切换为国际版“蜂窝数据”独立开关模式（关闭本项并重启即可随时原样恢复）。\n\n安全策略：仅当本机 CacheUUID、总长度、有效位及填充字节 100% 匹配通过时才允许修改；应用后请手动重启手机生效。") }
-    static var wapiToWifi: String { L("通过本机系统库实时动态解析 wapi 布尔槽位偏移并设为 false，将系统“设置”与控制中心里的“无线局域网”统一显示为国际版的“Wi-Fi”。\n\n⚠️ 重要提示：开启后将会【丢失国行特有的“不允许联网”功能】（即“使用无线局域网与蜂窝网络的 App”中的“关闭”选项）！国际版逻辑仅允许单独关闭“蜂窝数据”，无法禁止单个应用使用 Wi-Fi 联网（如第三方输入法或离线应用将无法彻底断网），同时“启用 WAPI”开关也会隐藏。\n\n如需保留应用“不允许联网”权限控制，请保持此项关闭；若已开启，关闭此开关重新应用并手动重启手机即可原样恢复。") }
-    static var intInstall: String { L("此选项将启用部分遗留在正式版 iOS 中的 Apple 内部调试特性。注意：开启后可能会影响部分正常功能（如无法从 App Store 重新安装自带系统应用），且与 Apple 智能互斥。") }
-    static var intBuild: String { L("此开关主要用于在“设置”应用中显示内部存储调试信息。在部分设备（尤其是 iPadOS）上可能引发兼容性问题。") }
-    static var appleIntellInfo: String { L("为不支持 Apple 智能的旧机型开启端侧生成式 AI 总开关 (DeviceSupportsGenerativeModelSystems)，并自动同步解锁以下 2 项在旧芯片上默认关闭的子能力标记：\n\n• 相册“消除”功能 (Photos Clean Up)\n• 备忘录“手写体合成” (Handwriting Synthesis)\n\n注：旧机型若需实际下载端侧 AI 模型，通常还需配合下方的“机型伪装”与上方的“解除地区限制”使用（修改后请手动重启手机生效）。") }
-    static var advAppleIntell: String { L("【防呆护栏警告】真机（iPhone 15 Pro Max · iPhone16,2 与 iPhone 18 Pro Max · iPhone19,7）底层探针交叉核验确认：iOS 27 音频智能 (rb2tKZxlj0Gm2tBmUQSLqQ，槽位 #178) 在 iPhone / iPad 原厂设备树中默认均为 false（0x00），而个人实时翻译 (M1n2sAqf33NAOgZRGxQYBA，槽位 #266) 在所有原生支持 Apple 智能的 iPhone（iPhone 15 Pro 及以上机型）上原厂已自动开启为 true（0x01）。\n\n⚠️ 在 iPhone / iPad 上强行开启非原生的 Audio Intelligence (#178)，或误将原生 AI 机型的 Personal Translator (#266) 设为 false，均会导致系统 GenerativeModels / ModelCatalog 管线校验瞬间断路——直接造成照片【高质量消除、扩图、重构】与【相机 Siri】0 秒瞬间报错！\n\n常规通话录音、语音备忘录转写与系统翻译均由主 AI 开关完整支持。安全护栏已自动校准本机原厂基线（原生 AI 机型锁定 #266=true、#178=false）；若此前受旧版本影响出现槽位偏差，点击顶部体检卡片「一键配齐 / 修复」（或关闭此开关）并应用冷重启即可彻底恢复。") }
-    static var audioMixInfo: String { L("通过本机系统库实时动态解析 CameracinematicAudioTrackRendering (aVL5GE3tx0LSCI/ErfrJGA) 二进制 CacheData 布尔槽位并设为 true，解锁相册与相机视频编辑中的“混音 (Audio Mix)”功能，支持“标准 / 语音突显 / 录音棚 / 电影效果”四档人声与环境音分离混音（应用后请手动重启手机生效）。") }
-    static var spatialAudioInfo: String { L("通过本机系统库实时动态解析 spatial-audio-recording 与 spatial-facetime-audio 二进制 CacheData 布尔槽位并同步设为 true，解锁相机视频录制时的 3D 空间音频拾音及 FaceTime 通话空间声场渲染能力（应用后请手动重启手机生效）。") }
-    static var spatialFaceTimeInfo: String { L("通过本机系统库实时动态解析 spatial-facetime-audio (/EVOCjM/Nmb2roP5ebtEFA) 二进制 CacheData 布尔槽位并设为 true，解锁 FaceTime 通话期间的 3D 空间声场渲染能力（纯软件声学渲染，支持 iPhone 15 Pro 及更早机型，不影响语音备忘录录音，应用后请手动重启手机生效）。") }
-    static var spatialAudioRecInfo: String { L("通过本机系统库实时动态解析 spatial-audio-recording (X6NGcYcvHmbqlR8hLXASJA) 二进制 CacheData 布尔槽位，控制相机 3D 空间音频拾音与语音备忘录“录音室 (Studio)”四声道录制模式。\n\n⚠️ 防呆说明：该功能物理依赖 iPhone 16 系列起的四麦克风录音棚声学阵列硬件（支持机型出厂已原生开启）。在三麦克风旧机型（如 iPhone 15 Pro 及更早机型）上强行开启，会导致“语音备忘录”出现无效的“录音室”选项，选择该档位点击录音会因四声道硬件初始化失败立即中断。因此非四麦克风机型已默认防呆锁定关闭（若此前在旧版本开启过，直接关闭本开关并应用重启即可恢复）。") }
-    static var responsiveShutterInfo: String { L("通过本机系统库实时动态解析 ResponsiveShutter (gQDt76Te0SPw7N8oTLrBFw) 二进制 CacheData 布尔槽位并设为 true，降低相机按下快门至成像管线的触发延迟，实现手指按下瞬间零延迟抓拍（应用后请手动重启手机生效）。") }
-    static var hypertensionInfo: String { L("通过本机系统库实时动态解析 HypertensionNotifications (4fh9efw4o1yaFqkXNCXoeA) 二进制 CacheData 布尔槽位并设为 true，开启“健康”App 中的血压偏高趋势评估、风险通知与测量记录向导页面（应用后请手动重启手机生效）。") }
-    static var callScreeningGuide: String { L("【普通话“询问来电原因”与海外 Apple 智能黄金共存方案（测试特性）】\n\nApple 对来电筛选施加了基于系统“地区 (Locale)”的语音过滤：若系统地区设为“美国”会丢失中文普通话来电询问；若保持“中国大陆”则会阻断 Apple 智能。\n\n唯一实测完美共存四步配置：\n1. MobileGestalt：在本页开启“解除地区限制 (LL / LL/A)”并填写对应美版监管型号；\n2. 系统设置 -> 通用 -> 语言与地区：“地区”改为【台湾】，首选语言第一项保持【简体中文】；\n3. 系统设置 -> Apple 智能与 Siri：Siri 语言设为【中文（普通话 - 中国大陆）】；\n4. 分流规则：guzzoni.apple.com 与 *.siri.apple.com 必须走【DIRECT 直连 + 真实 IP (always-real-ip)】防 Siri 报错，仅将 apple-relay.apple.com、gspe1-ssl.ls.apple.com 与 OpenAI 走美区节点（可在“跨容器应用共享组中心”一键导出 Surge 模块）。") }
-    static var expNotice: String { L("【测试特性提示】本分组所有开关均通过运行时从本机 libMobileGestalt.dylib 实时解析真实 CacheData 布尔槽位（QType=11）并在写前校验 CacheUUID、字节总长与槽位有效位。因不同机型的底层 ISP、传感器或地区守护进程（eligibilityd）支持程度存在差异，部分功能在缺乏物理硬件时仅解锁系统 UI 入口。应用后请【手动重启手机】验证效果，随时可关闭或还原备份。") }
-    static var expShutterMuteInfo: String { L("【测试特性】传统 RegionalBehaviorShutterClick 为只读动态探针（slot = -1），直接写 CacheExtra 无效。本开关组合修改 3 个真实 CacheData 布尔槽位：\n• DeviceSupportsRegionalCameraShutterRelaxation = true\n• KeyboardMutePreservesRegionalShutterClickBehavior = false\n• ...ForLegacyDevices = false\n可在无需更改整机销售地区的前提下，尝试解除日版 (J/A) 与韩版 (KH/A) 机型的强制相机快门音（应用后请手动重启手机生效）。") }
-    static var expStudioMicsInfo: String { L("【测试特性】开启高低功耗双阵列麦克风并发拾音槽位 DeviceSupportsConcurrentHPLPMics (dI30ovtFUIeLioNQKDMbGQ)，为语音备忘录录音棚伴奏叠录与多轨人声分离提供底层硬件能力标记（需麦克风 DSP 支持，重启生效）。") }
-    static var expPhotoToneInfo: String { L("【测试特性】同步开启 PhotosLocalLight、ToneMapping 与 HDRDeferredProcessing 三个影像后期管线布尔槽位，增强相册局部光影重绘、新一代色调映射与深度 HDR 延迟渲染能力（重启生效）。") }
-    static var expSpatialStereoInfo: String { L("【测试特性】同步开启 SpatialOverCapture、StereoAudioRecording 与 P3ColorspaceVideoRecording 三个视频捕获槽位，解锁超取景框空间视角重构、立体声拾音及 P3 广色域视频编码支持（重启生效）。") }
-    static var expCamControlInfo: String { L("【测试特性】同步开启 CameraButtonCapability、TouchSensitiveCameraControl、HardwareDetents 与 CameraHaptics 四个交互槽位，解锁完整的“设置 -> 相机 -> 相机控制”电容轻按/滑动变焦配置面板（无物理按键机型仅展示设置面板，重启生效）。") }
-    static var expLegacyBatteryInfo: String { L("【测试特性】开启 DeviceShowsBatteryModelInformationLegacyHW 与 DynamicEndOfChargeLegacyHW 槽位，在旧款 iPhone / iPad 的“设置 -> 电池 / 关于本机”中尝试展示电池生产日期、首次使用时间与精确充电循环次数（重启生效；亦可使用本工具“物理电池与温控遥测”模块直读底层数据）。") }
-    static var expHighLumAODInfo: String { L("【测试特性】同步开启 HighLuminanceAlwaysOnDisplay 与 AlwaysOnDisplayFlipbook 槽位，解锁户外高亮全天候显示策略与低功耗翻页帧缓冲渲染（注：非 LTPO 屏幕开启 AOD 会增加待机耗电，重启生效）。") }
-    static var expCarPlay2Info: String { L("【测试特性】开启 DeviceSupportsCarPlay2 (PR+xeEtTAiUN0R25+EYGfw) 槽位，启用新一代多屏全液晶仪表接管 CarPlay Ultra 车载协议支持（重启生效）。") }
-    static var expTouch120Info: String { L("【测试特性】开启 TouchDelivery120Hz (2OK50OGmkXM1ospsh766WQ) 槽位，向系统启用 120Hz 触控采样事件投递管线（注：60Hz 物理屏幕面板无法突破 60fps 画面刷新率，仅作用于触控采样投递层，重启生效）。") }
-    static var expHearingAidInfo: String { L("【测试特性】同步开启 hearingaid-audio-equalization、hearingaid-low-energy-audio 与 hearingaid-power-reduction 三个连续布尔槽位，配合 AirPods Pro 2 / 3 尝试解锁听力健康均衡与临床助听器辅助能力（部分地区仍受 eligibilityd 医疗围栏限制，重启生效）。") }
-    static var expSleepApneaInfo: String { L("【测试特性】开启 DeviceSupportsBreathingDisturbancesMeasurements (e0HV2blYUDBk/MsMEQACNA) 槽位，解锁“健康 -> 呼吸 -> 呼吸紊乱”睡眠呼吸暂停风险趋势评估页面（需配合 Apple Watch 睡眠监测数据，重启生效）。") }
-    static var expUSBloodOxygenInfo: String { L("【测试特性】将 DeviceSupportsUSLegallyCompliantBloodOxygen (E4vGMChwcVRKD8hMVxnRvg) 槽位设为 false，解除美版 (LL/A) 设备因专利禁令触发的软件层血氧测量屏蔽（国行机型原生已为 false 无需开启，重启生效）。") }
-    static var expWorkoutUltraInfo: String { L("【测试特性】同步开启 WorkoutUltraMode 与 DeviceSupportsTimeInDaylight 槽位，解锁极限户外运动辅助模式与健康“日光下时间”环境光监测统计入口（重启生效）。") }
-    static var expSiriHubInfo: String { L("【防呆护栏警告】真机实测表明：DeviceSupportsSiriHub (waGD2UTpntjbDXD1r3oALQ) 属于带屏家居中枢硬件 (HomeAccessory / HomePad) 专属路由标记。\n\n⚠️ 在 iPhone / iPad 上开启会导致 assistantd 请求不存在的 SiriHub 模型资产，使 Apple 智能无限卡死在“正在添加 Siri 支持内容，更新完成前，Siri 将无法使用”！\n\n安全护栏已默认锁定禁止在 iPhone / iPad 上新开启此项；如果你在旧版本曾开启过此开关，可直接关闭此项（或使用顶部 Apple 智能体检卡片一键修复）并手动重启手机即可恢复正常。") }
-    static var spoofUseless: String { L("伪装设备型号可能会导致面容 ID (Face ID) 等硬件功能失效！你的设备硬件本身已原生支持 Apple 智能，无需修改此项（国行设备只需开启上方“解除地区限制”即可）。") }
-    static var spoofAI: String { L("对于不支持 Apple 智能的旧机型，仅开启开关无法下载端侧 AI 模型，还需伪装为支持的机型；但伪装机型可能导致面容 ID 失效。取消机型伪装后，请勿再次进入“设置 -> Apple 智能与 Siri”页面。") }
-    static var subtype: String { L("仅在你想调整灵动岛纵向位置或屏幕分辨率特征时才修改设备子类型 (Subtype)。如需在非灵动岛机型开启灵动岛，请配合下方的“启用灵动岛”开关使用！") }
-    static var mgResetComp: String { L("已移除当前 MobileGestalt 缓存并将旧备份安全归档。请立即【手动重启你的设备】，系统将在开机时从硬件熔丝重新生成 100% 纯净的原厂参数。") }
-    static var revertComp: String { L("已通过 SHA-256 与物理落盘校验恢复本机原厂备份，并已同步清空本地自定义开关残留。建议【手动重启一次手机】以确保所有底层参数彻底复原。") }
-    static var revertConfirm: String { L("即将执行本机原厂参数恢复：\n\n1. 严格核对原厂备份的 SHA-256 摘要、系统版本、CacheUUID 与真实硬件型号；\n2. 通过无零字节窗口原位刷盘 (pwrite + F_FULLFSYNC) 恢复 MobileGestalt 并读回验证；\n3. 同步复位本地自定义键值、自定义机型名与越界门禁开关，杜绝残留回写。") }
-    static var globalFactoryRestoreConfirm: String { L("即将执行全模块一键恢复原机出厂参数：\n\n1. 恢复并校验本机 MobileGestalt 原厂备份（含 SHA-256 与物理刷盘验证）；\n2. 清除锁屏底部文字、设备资产铭牌及第三方伪监管残留（自动保护真实企业 MDM）；\n3. 清理自定义拨号键盘缓存并复位所有本地偏好状态。") }
+    static var chargeLimitInfo: String {
+        LocalizationManager.isEnglish
+            ? "The 80% Charge Limit requires PMU hardware registers introduced with the iPhone 15 series.\n\n⚠️ On iPhone 14 or older (and legacy iPads), enabling this only exposes the UI toggle while causing Settings → Battery → Battery Health to hang on an infinite loading spinner. Auto-locked on unsupported hardware; if previously enabled, turn this off, tap Apply, and cold reboot to restore Battery Health."
+            : "「80% 充电上限」依赖 iPhone 15 系列起才有的电源管理芯片（PMU）硬件接口。\n\n⚠️ 在 iPhone 14 系列及更早机型或旧款 iPad 上强开，虽会显示开关，但进入「设置 → 电池 → 电池健康」会因读不到硬件状态而一直转圈。旧机型已默认防呆锁定；如此前开启过，关闭本项并应用冷重启即可恢复。"
+    }
+    static var liquidGlass: String {
+        LocalizationManager.isEnglish
+            ? "Switches iOS 26/27 Liquid Glass to its lower-overhead rendering path to reduce GPU load, heat, and battery drain (respring or reboot to apply)."
+            : "改用 iOS 26/27 液态玻璃低开销渲染模式，减少 GPU 占用、发热与耗电（注销或重启生效）。"
+    }
+    static var chinaCacheUnlock: String {
+        LocalizationManager.isEnglish
+            ? "Clears the Mainland China green-tea restriction flag in CacheData (validated against your live libMobileGestalt.dylib):\n\n• Unlocks FaceTime Audio and baseline Apple Intelligence eligibility on CH/A devices;\n• Removes regional geo-fencing for overseas eSIM provisioning on CH/A models equipped with physical eUICC hardware (e.g. iPhone Air, iPhone 18 series).\n\nNote: On iOS 26/27, clearing green-tea also switches per-app network permissions to the international Cellular-only toggle (hiding per-app Wi-Fi off). Turn off and reboot anytime to restore."
+            : "修改 CacheData 中的 green-tea 国行底层标记（写入前自动校验本机系统库偏移与完整性）：\n\n• 解锁国行 FaceTime 音频与 Apple 智能底层准入；\n• 在内置物理 eSIM 芯片的国行机型（如 iPhone Air、iPhone 18 系列）上解除境外 eSIM 写卡限制（无 eSIM 芯片的纯双实体卡机型无法凭软件写虚拟卡）。\n\n注：iOS 26/27 下开启本项会同步切换为国际版“蜂窝数据”开关逻辑，隐藏单应用“不允许联网”选项；关闭并冷重启即可恢复。"
+    }
+    static var wapiToWifi: String {
+        LocalizationManager.isEnglish
+            ? "Replaces \"WLAN\" with \"Wi-Fi\" across Settings and Control Center.\n\n⚠️ Note: International Wi-Fi mode hides the WAPI toggle and removes China-specific per-app Wi-Fi blocking (\"Off / WLAN / WLAN & Cellular\"). Keep this off if you need per-app network blocking."
+            : "将系统“设置”与控制中心的“无线局域网”改为国际版“Wi-Fi”。\n\n⚠️ 开启后会隐藏 WAPI 开关，并失去国行特有的单应用“不允许联网”控制（仅能关闭蜂窝数据，无法禁止单个应用连 Wi-Fi）。如需单应用断网请保持关闭。"
+    }
+    static var intInstall: String {
+        LocalizationManager.isEnglish
+            ? "Exposes leftover Apple internal debug settings. May break reinstalling stock Apple apps from the App Store and conflicts with Apple Intelligence."
+            : "开启正式版系统内残留的 Apple 内部调试项。可能导致自带应用无法从 App Store 重装，且与 Apple 智能互斥。"
+    }
+    static var intBuild: String {
+        LocalizationManager.isEnglish
+            ? "Displays internal storage diagnostics in Settings. May cause compatibility glitches on some devices (especially iPadOS)."
+            : "在“设置”中显示内部存储调试信息，在部分设备（尤其是 iPadOS）上可能引起兼容问题。"
+    }
+    static var appleIntellInfo: String {
+        LocalizationManager.isEnglish
+            ? "Enables the Apple Intelligence master flag on older unsupported models and bundles:\n• Photos Clean Up\n• Notes Handwriting Synthesis\n\nNote: Actually downloading on-device models on unsupported chips usually also requires Model Spoofing and Lifting Regional Restrictions (cold reboot to apply)."
+            : "为旧机型开启 Apple 智能总开关，并同步打开「相册消除」与「备忘录手写体合成」。\n\n注：旧机型如需拉取端侧模型，通常还需配合「机型伪装」与「解除地区限制」（冷重启生效）。"
+    }
+    static var advAppleIntell: String {
+        LocalizationManager.isEnglish
+            ? "Hardware verification on iPhone 15 Pro – 18 Pro Max confirms Audio Intelligence (slot #178) is natively false on iPhone/iPad, while Personal Translator (slot #266) is natively true on all AI-capable iPhones.\n\n⚠️ Forcing #178 ON or accidentally setting #266 OFF breaks ModelCatalog validation and causes instant 0-second errors in Photos High-Quality Clean Up and Camera Siri. Keep the stock baseline (#266 = true, #178 = false); tap One-Tap Fix at the top if skewed by an older tool."
+            : "真机核验确认：iOS 27「音频智能 (#178)」在 iPhone / iPad 原厂均为关闭，而「个人实时翻译 (#266)」在原生 AI 机型出厂即为开启。\n\n⚠️ 强开 #178 或误关 #266 会导致模型校验直接报错，造成照片「高质量消除、扩图」与「相机 Siri」瞬间失败。护栏已锁定原厂基线；若曾被旧工具改乱，点顶部体检卡「一键配齐 / 修复」并冷重启即可。"
+    }
+    static var audioMixInfo: String {
+        LocalizationManager.isEnglish
+            ? "Unlocks Audio Mix in Photos/Camera video editing (Standard, In-Frame, Studio, and Cinematic voice separation). Cold reboot to apply."
+            : "解锁相册与相机视频编辑中的“混音 (Audio Mix)”，支持标准、语音突显、录音棚、电影效果四档人声分离（冷重启生效）。"
+    }
+    static var spatialAudioInfo: String {
+        LocalizationManager.isEnglish
+            ? "Unlocks 3D Spatial Audio capture in Camera video recording and spatial soundstage rendering in FaceTime (cold reboot to apply)."
+            : "开启相机视频 3D 空间音频拾音与 FaceTime 空间声场效果（冷重启生效）。"
+    }
+    static var spatialFaceTimeInfo: String {
+        LocalizationManager.isEnglish
+            ? "Enables 3D Spatial Audio rendering during FaceTime calls. Pure software rendering — safe on iPhone 15 Pro and older without affecting Voice Memos (cold reboot to apply)."
+            : "开启 FaceTime 通话 3D 空间音频效果（纯软件渲染，兼容旧机型且不影响语音备忘录录音，冷重启生效）。"
+    }
+    static var spatialAudioRecInfo: String {
+        LocalizationManager.isEnglish
+            ? "Controls Camera 3D Spatial Audio capture and Voice Memos \"Studio\" 4-channel mode.\n\n⚠️ Requires the 4-mic array on iPhone 16 series and newer (already natively enabled there). On 3-mic devices (iPhone 15 Pro and older), enabling it adds a non-functional \"Studio\" option in Voice Memos that aborts recording immediately, so unsupported devices are auto-locked."
+            : "控制相机 3D 空间音频拾音与语音备忘录“录音室”四声道模式。\n\n⚠️ 物理依赖 iPhone 16 系列起的四麦克风阵列（支持机型出厂已开）。三麦克风旧机型强开会导致语音备忘录选“录音室”点录音即中断，已默认防呆锁定。"
+    }
+    static var responsiveShutterInfo: String {
+        LocalizationManager.isEnglish
+            ? "Reduces shutter-to-capture pipeline latency in Camera for instant zero-lag shots on tap (cold reboot to apply)."
+            : "缩短相机按下快门到成像的触发延迟，提升抓拍响应速度（冷重启生效）。"
+    }
+    static var hypertensionInfo: String {
+        LocalizationManager.isEnglish
+            ? "Enables Hypertension Notifications, trend analysis, and logging guides in the Health app (cold reboot to apply)."
+            : "开启“健康”App 中的高血压趋势评估、风险通知与记录向导（冷重启生效）。"
+    }
+    static var callScreeningGuide: String {
+        LocalizationManager.isEnglish
+            ? "Mandarin Call Screening + Apple Intelligence Coexistence Setup:\n\n1. MobileGestalt: Enable Lift Regional Restrictions (LL / LL/A);\n2. Settings → General → Language & Region: Set Region to Taiwan and keep Simplified Chinese first;\n3. Settings → Apple Intelligence & Siri: Set Siri Language to Chinese (Mandarin - Mainland China);\n4. Proxy Routing: Keep guzzoni.apple.com & *.siri.apple.com on DIRECT (with always-real-ip), and route api-siri-prod.apple.com, gspe1-ssl.ls.apple.com, apple-relay.*, issuer.apple.com, and OpenAI to a UDP-capable US proxy (see AppleFlow)."
+            : "【普通话来电询问 + Apple 智能共存四步配置】\n\n1. MobileGestalt：开启本页“解除地区限制 (LL / LL/A)”；\n2. 设置 → 通用 → 语言与地区：地区设为【台湾】，首选语言第一项保持【简体中文】；\n3. 设置 → Apple 智能与 Siri：Siri 语言设为【中文（普通话 - 中国大陆）】；\n4. 分流规则：guzzoni.apple.com 与 *.siri.apple.com 保持【直连 + 真实 IP】，将 api-siri-prod.apple.com、gspe1-ssl.ls.apple.com、apple-relay.*、issuer.apple.com 与 OpenAI 分流至支持 UDP 的美国节点。"
+    }
+    static var expNotice: String {
+        LocalizationManager.isEnglish
+            ? "Experimental binary CacheData hardware slots verified against your device's libMobileGestalt.dylib. Actual behavior depends on physical sensors and eligibilityd regional policies; cold reboot after applying, and turn off or restore backup anytime."
+            : "本组实验开关直接修改经本机系统库校验的 CacheData 硬件槽位。实际效果受物理传感器和系统策略影响，没有对应硬件时可能仅显示菜单入口；修改后请冷重启验证，随时可关闭还原。"
+    }
+    static var expShutterMuteInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Modifies 3 CacheData camera shutter relaxation slots to allow muting the shutter on JP/KR models. Note: If an active JP/KR SIM card is registered on a domestic JP/KR carrier, countryd may still enforce the shutter sound dynamically."
+            : "【测试特性】组合修改 3 个相机快门音豁免槽位，尝试解除日版 (J/A)、韩版 (KH/A) 强制快门音（注：若插着日韩当地 SIM 卡并驻留日韩基站，系统仍可能按运营商国家码动态强制出声）。"
+    }
+    static var expStudioMicsInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables concurrent high/low-power dual-mic capture (DeviceSupportsConcurrentHPLPMics) for Voice Memos layered recording (requires DSP hardware, reboot to apply)."
+            : "【测试特性】开启双阵列麦克风并发拾音槽位，用于语音备忘录伴奏叠录与人声分离（需硬件 DSP 支持，重启生效）。"
+    }
+    static var expPhotoToneInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables PhotosLocalLight, ToneMapping, and HDRDeferredProcessing slots for enhanced local lighting and HDR photo rendering (reboot to apply)."
+            : "【测试特性】开启相册局部光影重绘、新一代色调映射与深度 HDR 延迟处理槽位（重启生效）。"
+    }
+    static var expSpatialStereoInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables SpatialOverCapture, StereoAudioRecording, and P3ColorspaceVideoRecording video capture slots (reboot to apply)."
+            : "【测试特性】开启超取景框空间视角重构、立体声拾音与 P3 广色域视频录制槽位（重启生效）。"
+    }
+    static var expCamControlInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Unlocks the full Settings → Camera → Camera Control capacitive slide/light-press panel (UI-only on devices without the physical button, reboot to apply)."
+            : "【测试特性】解锁完整的“设置 → 相机 → 相机控制”轻按与滑动变焦设置页（无实体按键机型仅显示面板，重启生效）。"
+    }
+    static var expLegacyBatteryInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables legacy battery manufacture date, first-use, and cycle-count rows in Settings → Battery / About on older devices (reboot to apply)."
+            : "【测试特性】在旧机型的“设置 → 电池 / 关于本机”中尝试显示电池生产日期、初次使用与循环次数（重启生效；也可在“物理电池寿命与温控遥测”直接查看）。"
+    }
+    static var expHighLumAODInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables outdoor high-luminance Always-On Display and Flipbook low-power frame buffering (non-LTPO screens will use extra standby power, reboot to apply)."
+            : "【测试特性】开启户外高亮全天候显示与低功耗帧缓冲渲染（非 LTPO 屏幕开启 AOD 会明显增加待机耗电，重启生效）。"
+    }
+    static var expCarPlay2Info: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables next-generation multi-cluster CarPlay Ultra protocol support (DeviceSupportsCarPlay2, reboot to apply)."
+            : "【测试特性】开启新一代多屏车载仪表 CarPlay Ultra 协议支持（重启生效）。"
+    }
+    static var expTouch120Info: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables the 120Hz touch-event delivery pipeline (60Hz display panels remain 60fps visually; affects touch delivery only, reboot to apply)."
+            : "【测试特性】启用 120Hz 触控采样事件投递（60Hz 屏幕无法突破 60 帧显示刷新率，仅作用于触控采样层，重启生效）。"
+    }
+    static var expHearingAidInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables 3 hearing-health equalization and clinical hearing-aid slots for AirPods Pro 2 / 3 (still subject to regional medical eligibilityd checks, reboot to apply)."
+            : "【测试特性】开启听力均衡与助听器辅助槽位，配合 AirPods Pro 2 / 3 使用（部分地区仍受系统医疗围栏限制，重启生效）。"
+    }
+    static var expSleepApneaInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Unlocks Health → Respiratory → Breathing Disturbances sleep-apnea risk tracking (requires Apple Watch sleep data, reboot to apply)."
+            : "【测试特性】解锁“健康 → 呼吸 → 呼吸紊乱”睡眠呼吸暂停评估页（需配合 Apple Watch 睡眠数据，重启生效）。"
+    }
+    static var expUSBloodOxygenInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Clears the US patent-ban software block on Blood Oxygen measurements for US (LL/A) devices (CH/A models are already unrestricted, reboot to apply)."
+            : "【测试特性】解除美版 (LL/A) 设备因专利限制触发的血氧测量软件屏蔽（国行机型原生未受限，无需开启）。"
+    }
+    static var expWorkoutUltraInfo: String {
+        LocalizationManager.isEnglish
+            ? "[Experimental] Enables Workout Ultra Mode and Health Time in Daylight ambient tracking entries (reboot to apply)."
+            : "【测试特性】开启极限户外运动辅助模式与健康“日光下时间”统计入口（重启生效）。"
+    }
+    static var expSiriHubInfo: String {
+        LocalizationManager.isEnglish
+            ? "DeviceSupportsSiriHub is exclusively for HomeAccessory / HomePad hubs.\n\n⚠️ Enabling it on iPhone/iPad makes assistantd wait forever for non-existent SiriHub assets (\"Adding Siri support...\"). Auto-locked on iPhone/iPad; if enabled earlier, turn off and cold reboot to fix."
+            : "SiriHub 属于智能家居中枢硬件专属标记。\n\n⚠️ 在 iPhone / iPad 上开启会导致 Siri 无限卡在“正在添加 Siri 支持内容”无法使用！已默认锁定禁止开启；若旧版曾开过，关闭并冷重启即可恢复。"
+    }
+    static var spoofUseless: String {
+        LocalizationManager.isEnglish
+            ? "Model spoofing can break Face ID or Wi-Fi! Your hardware natively supports Apple Intelligence — leave this at Default and only use Lift Regional Restrictions above."
+            : "伪装机型可能导致面容 ID 或 Wi-Fi 失效！本机硬件已原生支持 Apple 智能，无需改机型（国行只需开启上方“解除地区限制”）。"
+    }
+    static var spoofAI: String {
+        LocalizationManager.isEnglish
+            ? "Spoofing ProductType may break Face ID, Wi-Fi, or offline voice models on incompatible chips. After reverting spoofing, avoid reopening Settings → Apple Intelligence & Siri."
+            : "伪装机型可能导致面容 ID、Wi-Fi 或离线语音包异常。恢复默认机型后，请勿再点进“设置 → Apple 智能与 Siri”页面。"
+    }
+    static var subtype: String {
+        LocalizationManager.isEnglish
+            ? "Only change Device Subtype to adjust Dynamic Island vertical offset or screen metrics. Pair with \"Enable Dynamic Island\" below on notch devices."
+            : "仅在需要调整灵动岛位置或屏幕分辨率特征时修改。非灵动岛机型开启灵动岛请同步打开下方“启用灵动岛”。"
+    }
+    static var mgResetComp: String {
+        LocalizationManager.isEnglish
+            ? "Removed current MobileGestalt cache and archived your old backup. Please cold reboot now so iOS regenerates a clean factory cache from hardware."
+            : "已移除当前 MobileGestalt 缓存并归档旧备份。请立即【手动关机重启】，系统将从主板硬件重新生成纯净原厂配置。"
+    }
+    static var revertComp: String {
+        LocalizationManager.isEnglish
+            ? "Factory MobileGestalt backup restored and verified on disk. Please cold reboot to complete restoration."
+            : "已恢复原厂备份并通过落盘校验，请【手动关机重启】使所有参数彻底复原。"
+    }
+    static var revertConfirm: String {
+        LocalizationManager.isEnglish
+            ? "Restore factory MobileGestalt parameters:\n\n1. Verify factory backup SHA-256, OS build, CacheUUID, and hardware model;\n2. Write back in-place with F_FULLFSYNC and readback check;\n3. Reset custom keys, device name, and gate overrides."
+            : "即将恢复本机原厂 MobileGestalt 参数：\n\n1. 校验原厂备份 SHA-256、系统版本、CacheUUID 与硬件型号；\n2. 原位安全写回并做读回核验；\n3. 同步清空自定义键值与自定义机型名。"
+    }
+    static var globalFactoryRestoreConfirm: String {
+        LocalizationManager.isEnglish
+            ? "One-tap full factory parameter restore (your personal apps, photos, and data are untouched):\n\n1. Restore and verify factory MobileGestalt backup;\n2. Clear lock-screen footnote, asset tag, and fake supervision residue (preserving genuine MDM);\n3. Reset custom dialer keypad caches and local tweak states."
+            : "即将恢复全模块原厂参数（不会影响照片、聊天记录等任何个人资料）：\n\n1. 校验并恢复 MobileGestalt 原厂备份；\n2. 清除锁屏底部文字、资产铭牌与伪监管残留（不影响真实企业 MDM）；\n3. 清理自定义拨号键盘缓存并复位本地开关。"
+    }
 
     // settings
-    static var mgResetSavWarn: String { L("重新生成原始备份前，请确保当前已还原所有修改，否则当前处于开启状态的修改会被写入新的原始备份中！") }
-    static var hidTweakWarn: String { L("显示被隐藏的修改项后，你将能看到当前机型本已原生支持或不兼容的底层开关。盲目改动可能导致功能异常甚至数据丢失！") }
+    static var mgResetSavWarn: String {
+        LocalizationManager.isEnglish
+            ? "Restore all active tweaks to stock BEFORE regenerating the factory backup — otherwise current edits will be baked into the new backup!"
+            : "重新生成原始备份前，请先还原所有已开启的修改，否则当前修改会被录进新备份中！"
+    }
+    static var hidTweakWarn: String {
+        LocalizationManager.isEnglish
+            ? "Exposes tweaks that are already native to or incompatible with your hardware. Changing incompatible options may break system features."
+            : "开启后将显示本机已原生支持或硬件不兼容的隐藏选项，随意改动可能导致功能异常。"
+    }
 }
 
 enum MGKey {
@@ -392,6 +565,17 @@ final class GestaltStore: ObservableObject {
     }
 
     func isConfirmedChinaHardwareFromCacheData() -> Bool {
+        // 1. Live uncached SysCfg hardware probe (slot = -1): stays true on CH/A boards even if MobileGestalt.plist was pre-modified
+        if mgQueryLiveBool(forKey: "0L5PkT61qoH1b/B1USWqjQ") == true ||
+           mgQueryLiveBool(forKey: "RegionalBehaviorChinaBrick") == true {
+            return true
+        }
+        // 2. Dedicated China dual-SIM board ProductTypes
+        let prodType = originalHardwareProductType()
+        if ["iPhone19,6", "iPhone19,7", "iPhone19,8"].contains(prodType) {
+            return true
+        }
+        // 3. Cached green-tea / wapi baseline flags
         let savedOrig = NSDictionary(contentsOf: MGURL.savedGestaltURL)
         if case .success((let layout, let data)) = MGCacheDataCoordinator.shared.resolveValidated(for: self.mgCurrentDict, checkWapiSlot: true) {
             if let origFlags = MGCacheDataCoordinator.shared.originalFlags(for: layout, savedOriginalDict: savedOrig) {
@@ -408,8 +592,12 @@ final class GestaltStore: ObservableObject {
 
     private func restoreNonUSRegionSysconfig() {
         if let ogSys = originalCacheExtraValue(forKey: MGKey.regionSysconfig) as? String, !ogSys.isEmpty {
-            if ogSys == "LL/A" && isConfirmedChinaHardwareFromCacheData() {
-                self.cacheExtra[MGKey.regionSysconfig] = "CH/A"
+            if ogSys == "LL/A" {
+                if isConfirmedChinaHardwareFromCacheData() {
+                    self.cacheExtra[MGKey.regionSysconfig] = "CH/A"
+                } else {
+                    self.cacheExtra.removeObject(forKey: MGKey.regionSysconfig)
+                }
             } else {
                 self.cacheExtra[MGKey.regionSysconfig] = ogSys
             }
@@ -424,10 +612,13 @@ final class GestaltStore: ObservableObject {
         let prodType = originalHardwareProductType()
         if let ogReg = originalCacheExtraValue(forKey: MGKey.regModelNumber) as? String, !ogReg.isEmpty {
             if let usModel = usRegulatoryModelNumber(productType: prodType, originalRegModel: ""),
-               ogReg == usModel,
-               isConfirmedChinaHardwareFromCacheData(),
-               let cnModel = chinaRegulatoryModelNumber(productType: prodType) {
-                self.cacheExtra[MGKey.regModelNumber] = cnModel
+               ogReg == usModel {
+                if isConfirmedChinaHardwareFromCacheData(),
+                   let cnModel = chinaRegulatoryModelNumber(productType: prodType) {
+                    self.cacheExtra[MGKey.regModelNumber] = cnModel
+                } else {
+                    self.cacheExtra.removeObject(forKey: MGKey.regModelNumber)
+                }
             } else {
                 self.cacheExtra[MGKey.regModelNumber] = ogReg
             }
@@ -451,8 +642,13 @@ final class GestaltStore: ObservableObject {
                     self.applyRegionUnlock(mode: self.preferredRegionUnlockMode)
                 } else {
                     if let ogCode = self.originalCacheExtraValue(forKey: MGKey.regionCode) as? String, !ogCode.isEmpty {
-                        if ogCode == "LL" && self.isConfirmedChinaHardwareFromCacheData() {
-                            self.cacheExtra[MGKey.regionCode] = "CH"
+                        if ogCode == "LL" {
+                            // Never bounce back to "LL" when OriginalGestalt.plist was captured on a pre-modified device (#93)
+                            if self.isConfirmedChinaHardwareFromCacheData() {
+                                self.cacheExtra[MGKey.regionCode] = "CH"
+                            } else {
+                                self.cacheExtra.removeObject(forKey: MGKey.regionCode)
+                            }
                         } else {
                             self.cacheExtra[MGKey.regionCode] = ogCode
                         }

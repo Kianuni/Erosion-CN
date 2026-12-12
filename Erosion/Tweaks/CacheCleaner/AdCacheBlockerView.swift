@@ -1207,6 +1207,9 @@ struct AdCacheBlockerView: View {
         ],
         "com.douban.frodo": [
             ("Library/Caches/DoubanAdCache", "豆瓣开屏广告", "Douban Ad Cache")
+        ],
+        "com.cainiao.cnwireless": [
+            ("Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache", "菜鸟开屏广告缓存 (CNLaunchSplash)", "Cainiao Launch Splash Cache")
         ]
     ]
 
@@ -1325,7 +1328,8 @@ struct AdCacheBlockerView: View {
         "zhadcache": ("知乎广告缓存", "Zhihu Ad Cache"),
         "xyadcache": ("小红书广告缓存", "Rednote Ad Cache"),
         "qmadcache": ("QQ音乐广告缓存", "QQ Music Ad Cache"),
-        "xmlyadcache": ("喜马拉雅广告缓存", "Ximalaya Ad Cache")
+        "xmlyadcache": ("喜马拉雅广告缓存", "Ximalaya Ad Cache"),
+        "com.pinterest.pindiskcache.cnlaunchsplashfilediskcache": ("菜鸟开屏广告缓存 (CNLaunchSplash)", "Cainiao Launch Splash Cache")
     ]
 
     // Curated lowercased single splash/ad config filenames

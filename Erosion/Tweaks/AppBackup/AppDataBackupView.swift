@@ -27,6 +27,7 @@ enum AppContainerDirectoryHelper {
         "com.dragon.read": "番茄小说",
         "ctrip.com": "携程旅行",
         "ctrip.wireless": "携程旅行",
+        "com.cainiao.cnwireless": "菜鸟",
         "com.netease.cloudmusic": "网易云音乐",
         "com.tencent.QQMusic": "QQ音乐",
         "com.zhihu.ios": "知乎",

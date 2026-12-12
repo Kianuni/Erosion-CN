@@ -22416,6 +22416,16 @@
           }
         }
       }
+    },
+    "菜鸟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cainiao"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
