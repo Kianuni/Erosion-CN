@@ -18,9 +18,6 @@ struct FileRow: View {
     var onToggleSelect: (() -> Void)? = nil
     var onBusyChange: ((String?) -> Void)? = nil
     
-    @State private var conformsText = false
-    @State private var conformsPlist = false
-    @State private var conformsZip = false
     @State private var symlinkIsDir = true
     
     @State private var showInfo = false
@@ -43,16 +40,14 @@ struct FileRow: View {
             } else if file.type == .file || (file.type == .symlink && !symlinkIsDir) {
                 Button {
                     let target = resolvedFileURL
-                    if conformsZip && file.type == .file {
+                    if file.isZipArchive && file.type == .file {
                         promptUnzip()
+                    } else if conformsToPlistViewer(target) {
+                        showPlistViewer = true
+                    } else if conformsToTextViewer(target) {
+                        showTextViewer = true
                     } else {
-                        if conformsPlist {
-                            showPlistViewer.toggle()
-                        } else if conformsText {
-                            showTextViewer.toggle()
-                        } else {
-                            previewURL = target
-                        }
+                        previewURL = target
                     }
                 } label: {
                     normalFileRowContent
@@ -82,21 +77,17 @@ struct FileRow: View {
         }
         .foregroundStyle(Color(.label))
         .onAppear {
+            guard file.type == .symlink else { return }
             let target = resolvedFileURL
-            if file.type == .symlink {
-                if !fm.isReadableFile(atPath: target.path) {
-                    _ = wq.grantAccess(path: target.path, requireWrite: false)
-                }
-                var isDir: ObjCBool = false
-                if fm.fileExists(atPath: target.path, isDirectory: &isDir) {
-                    symlinkIsDir = isDir.boolValue
-                } else {
-                    symlinkIsDir = false
-                }
+            if !fm.isReadableFile(atPath: target.path) {
+                _ = wq.grantAccess(path: target.path, requireWrite: false)
             }
-            conformsText = conformsToTextViewer(target)
-            conformsPlist = conformsToPlistViewer(target)
-            conformsZip = file.uttype.conforms(to: .zip) || file.fileURL.pathExtension.lowercased() == "zip"
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: target.path, isDirectory: &isDir) {
+                symlinkIsDir = isDir.boolValue
+            } else {
+                symlinkIsDir = false
+            }
         }
         .sheet(isPresented: $showInfo) {
             InfoViewer(file)
@@ -111,25 +102,28 @@ struct FileRow: View {
         // MARK: cell actions
         .contextMenu {
             if !isSelecting {
-                if conformsText || conformsPlist {
+                let target = resolvedFileURL
+                let canOpenPlist = conformsToPlistViewer(target)
+                let canOpenText = conformsToTextViewer(target)
+                if canOpenText || canOpenPlist {
                     Menu {
                         Button {
-                            previewURL = resolvedFileURL
+                            previewURL = target
                         } label: {
                             Label("快速查看", systemImage: "eye")
                         }
                         
-                        if conformsPlist {
+                        if canOpenPlist {
                             Button {
-                                showPlistViewer.toggle()
+                                showPlistViewer = true
                             } label: {
                                 Label("Plist 查看器", systemImage: "tablecells")
                             }
                         }
                         
-                        if conformsText {
+                        if canOpenText {
                             Button {
-                                showTextViewer.toggle()
+                                showTextViewer = true
                             } label: {
                                 Label("文本查看器", systemImage: "doc.plaintext")
                             }
@@ -139,7 +133,7 @@ struct FileRow: View {
                     }
                 } else {
                     Button {
-                        previewURL = resolvedFileURL
+                        previewURL = target
                     } label: {
                         Label("快速查看", systemImage: "eye")
                     }
@@ -162,7 +156,7 @@ struct FileRow: View {
                 }
                 
                 if file.type == .file {
-                    if conformsZip {
+                    if file.isZipArchive {
                         Button {
                             promptUnzip()
                         } label: {
@@ -276,7 +270,7 @@ struct FileRow: View {
 
     private var normalFileRowContent: some View {
         HStack(spacing: isSolariumUI() ? 12 : 10) {
-            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (conformsZip ? "doc.zipper" : "doc"))
+            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (file.isZipArchive ? "doc.zipper" : "doc"))
                 .frame(width: 20, alignment: .center)
                 .foregroundStyle(file.hidden ? .secondary : .primary)
             
@@ -294,7 +288,7 @@ struct FileRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             
             if file.type == .file {
-                Text("\(ByteCountFormatter.string(fromByteCount: Int64(file.size), countStyle: .file))")
+                Text(file.formattedSize)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -316,7 +310,7 @@ struct FileRow: View {
                 .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                 .frame(width: 24, alignment: .center)
 
-            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (conformsZip ? "doc.zipper" : "doc"))
+            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (file.isZipArchive ? "doc.zipper" : "doc"))
                 .frame(width: 20, alignment: .center)
                 .foregroundStyle(file.hidden ? .secondary : .primary)
             
@@ -334,7 +328,7 @@ struct FileRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             
             if file.type == .file {
-                Text("\(ByteCountFormatter.string(fromByteCount: Int64(file.size), countStyle: .file))")
+                Text(file.formattedSize)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

@@ -38,6 +38,8 @@ nonisolated private struct ScopedImportItem: @unchecked Sendable {
 }
 
 struct FileBrowserView: View {
+    private static let displayPageSize = 400
+
     @EnvironmentObject var mgr: ErosionManager
     var path: URL = URL(fileURLWithPath: "/")
     var isContainer = false
@@ -47,6 +49,9 @@ struct FileBrowserView: View {
     @State private var dirFiles: [FileItem] = []
     @State private var unfilteredFiles: [FileItem] = []
     @State private var rawFiles: [FileItem] = []
+    @State private var visibleIDSet: Set<String> = []
+    @State private var displayLimit: Int = 400
+    @State private var loadRevision: Int = 0
     @State private var searchText = ""
     @AppStorage("maxInode") var maxInode = 15000000
     @AppStorage("chosenSort") var chosenSort: FileSortMode = .system
@@ -72,18 +77,27 @@ struct FileBrowserView: View {
     // Multi-select & async progress state
     @State private var isSelecting = false
     @State private var selectedIDs: Set<String> = []
+    @State private var visibleSelectedCount: Int = 0
     @State private var busyStatusMessage: String? = nil
 
-    // Async folder sizing cache
+    // Async cancellable tasks & folder sizing cache
+    @State private var loadTask: Task<Void, Never>?
+    @State private var sortFilterTask: Task<Void, Never>?
     @State private var folderSizes: [String: Int64] = [:]
     @State private var folderSizeTask: Task<Void, Never>?
 
-    private var allVisibleSelected: Bool {
-        !dirFiles.isEmpty && dirFiles.allSatisfy { selectedIDs.contains($0.id) }
+    private var normalizedHighlightID: String? {
+        guard let highlightTargetURL else { return nil }
+        return FMNavigationStore.canonicalPath(highlightTargetURL.path)
     }
 
-    private var selectedItemsForBatch: [FileItem] {
-        unfilteredFiles.filter { selectedIDs.contains($0.id) }
+    private var allVisibleSelected: Bool {
+        !dirFiles.isEmpty && visibleSelectedCount >= dirFiles.count
+    }
+
+    private func resolveSelectedItemsForBatch() -> [FileItem] {
+        let source = rawFiles.isEmpty ? unfilteredFiles : rawFiles
+        return source.filter { selectedIDs.contains($0.id) }
     }
     
     var body: some View {
@@ -125,7 +139,9 @@ struct FileBrowserView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } else {
-                    ForEach(dirFiles) { file in
+                    let highlightID = normalizedHighlightID
+                    let visibleSlice = dirFiles.prefix(displayLimit)
+                    ForEach(visibleSlice) { file in
                         Group {
                             if file.type == .folder {
                                 FolderRow(
@@ -133,7 +149,7 @@ struct FileBrowserView: View {
                                     shouldGrant: isContainer ? true : false,
                                     isContainer: isContainer,
                                     isSelecting: isSelecting,
-                                    isSelected: selectedIDs.contains(file.id),
+                                    isSelected: isSelecting && selectedIDs.contains(file.id),
                                     measuredSize: showFolderSizes && !isContainer ? folderSizes[file.id] : nil,
                                     onToggleSelect: { toggleSelection(file.id) },
                                     onBusyChange: { msg in busyStatusMessage = msg }
@@ -142,18 +158,43 @@ struct FileBrowserView: View {
                                 FileRow(
                                     file: file,
                                     isSelecting: isSelecting,
-                                    isSelected: selectedIDs.contains(file.id),
+                                    isSelected: isSelecting && selectedIDs.contains(file.id),
                                     onToggleSelect: { toggleSelection(file.id) },
                                     onBusyChange: { msg in busyStatusMessage = msg }
                                 )
                             }
                         }
-                        .id(file.id)
-                        .listRowBackground(rowBackground(for: file))
+                        .listRowBackground(rowBackground(for: file, highlightID: highlightID))
+                    }
+
+                    if dirFiles.count > displayLimit {
+                        Section {
+                            Button {
+                                displayLimit = min(dirFiles.count, displayLimit + Self.displayPageSize)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    ProgressView()
+                                    Text(
+                                        LocalizationManager.isEnglish
+                                            ? "Showing \(displayLimit) of \(dirFiles.count) items — scroll or tap for more"
+                                            : "已显示前 \(displayLimit) / 共 \(dirFiles.count) 项（下滑自动加载更多）"
+                                    )
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .buttonStyle(.plain)
+                            .onAppear {
+                                if displayLimit < dirFiles.count {
+                                    displayLimit = min(dirFiles.count, displayLimit + Self.displayPageSize)
+                                }
+                            }
+                        }
                     }
                 }
             }
-            .onChange(of: dirFiles.map(\.id)) {
+            .onChange(of: loadRevision) {
                 scrollToHighlightedIfNeeded(using: scrollProxy)
             }
             .onAppear {
@@ -371,47 +412,37 @@ struct FileBrowserView: View {
         .onAppear {
             if !mgr.storedFiles.isEmpty && mgr.storedURL == path {
                 rawFiles = mgr.storedFiles
-                let sorted = sortFiles(files: mgr.storedFiles)
-                unfilteredFiles = sorted
-                dirFiles = filterFiles(sorted, query: searchText)
+                reapplySortAndFilterAsync(resetDisplayLimit: !hasLoaded)
+                hasLoaded = true
                 if !isContainer {
                     FMNavigationStore.shared.record(url: path)
                     scheduleFolderSizeCalculationIfNeeded()
                 }
             } else if isContainer && hasLoaded {
-                // do nothing as it's already being stored in the variable
+                // Already loaded in memory
             } else {
-                if shouldGrant {
-                    let res = wq.grantAccess(path: path.path, requireWrite: false)
-                    if res.0 {
-                        if !isContainer {
-                            FMNavigationStore.shared.record(url: path)
-                        }
-                        loadFilesFromPath()
-                    } else {
-                        showFailure = true
-                        failMsg = L("无权访问该目录。")
-                    }
-                } else {
-                    if !isContainer {
-                        FMNavigationStore.shared.record(url: path)
-                    }
-                    loadFilesFromPath()
-                }
+                loadFilesFromPath()
             }
         }
         .onDisappear {
+            loadTask?.cancel()
+            loadTask = nil
+            sortFilterTask?.cancel()
+            sortFilterTask = nil
             folderSizeTask?.cancel()
             folderSizeTask = nil
+            if isLoading && !hasLoaded {
+                isLoading = false
+            }
         }
         .onChange(of: searchText) { _, newSearch in
-            dirFiles = filterFiles(unfilteredFiles, query: newSearch)
+            applyFilterOnlyAsync(query: newSearch)
         }
         .onChange(of: chosenSort) {
-            reapplySortAndFilter()
+            reapplySortAndFilterAsync(resetDisplayLimit: true)
         }
         .onChange(of: filesAscend) {
-            reapplySortAndFilter()
+            reapplySortAndFilterAsync(resetDisplayLimit: true)
         }
         .onChange(of: showFolderSizes) { _, enabled in
             if enabled {
@@ -421,7 +452,7 @@ struct FileBrowserView: View {
                 folderSizeTask = nil
                 folderSizes = [:]
                 if chosenSort == .size {
-                    reapplySortAndFilter()
+                    reapplySortAndFilterAsync(resetDisplayLimit: false)
                 }
             }
         }
@@ -460,7 +491,7 @@ struct FileBrowserView: View {
     }
 
     private var batchActionBar: some View {
-        let count = selectedItemsForBatch.count
+        let count = selectedIDs.count
         let hasSelection = count > 0
         let isBusy = busyStatusMessage != nil
 
@@ -577,27 +608,39 @@ struct FileBrowserView: View {
 
     // MARK: - Selection Helpers
 
-    private func rowBackground(for file: FileItem) -> Color? {
+    private func rowBackground(for file: FileItem, highlightID: String?) -> Color? {
         if isSelecting && selectedIDs.contains(file.id) {
             return Color.accentColor.opacity(0.14)
         }
-        if matchesHighlight(file) {
+        if let highlightID, file.id == highlightID {
             return Color.orange.opacity(0.16)
         }
         return nil
     }
 
     private func enterSelectionMode() {
-        withAnimation(.snappy(duration: 0.2)) {
+        let applyState = {
             isSelecting = true
             selectedIDs.removeAll()
+            visibleSelectedCount = 0
+        }
+        if dirFiles.count <= 150 {
+            withAnimation(.snappy(duration: 0.2)) { applyState() }
+        } else {
+            applyState()
         }
     }
 
     private func exitSelectionMode() {
-        withAnimation(.snappy(duration: 0.2)) {
+        let applyState = {
             isSelecting = false
             selectedIDs.removeAll()
+            visibleSelectedCount = 0
+        }
+        if dirFiles.count <= 150 {
+            withAnimation(.snappy(duration: 0.2)) { applyState() }
+        } else {
+            applyState()
         }
     }
 
@@ -605,28 +648,41 @@ struct FileBrowserView: View {
         Haptic.shared.play(.soft)
         if selectedIDs.contains(id) {
             selectedIDs.remove(id)
+            if visibleIDSet.contains(id) {
+                visibleSelectedCount = max(0, visibleSelectedCount - 1)
+            }
         } else {
             selectedIDs.insert(id)
+            if visibleIDSet.contains(id) {
+                visibleSelectedCount += 1
+            }
         }
     }
 
     private func toggleSelectAllVisible() {
         Haptic.shared.play(.soft)
+        let isUnfiltered = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if allVisibleSelected {
-            for item in dirFiles {
-                selectedIDs.remove(item.id)
+            if isUnfiltered {
+                selectedIDs.removeAll()
+            } else {
+                selectedIDs.subtract(visibleIDSet)
             }
+            visibleSelectedCount = 0
         } else {
-            for item in dirFiles {
-                selectedIDs.insert(item.id)
+            if isUnfiltered {
+                selectedIDs = visibleIDSet
+            } else {
+                selectedIDs.formUnion(visibleIDSet)
             }
+            visibleSelectedCount = dirFiles.count
         }
     }
 
     // MARK: - Batch Operations
 
     private func runBatchShare() {
-        let targets = selectedItemsForBatch.map(\.fileURL)
+        let targets = resolveSelectedItemsForBatch().map(\.fileURL)
         guard !targets.isEmpty else { return }
         busyStatusMessage = LocalizationManager.isEnglish
             ? "Preparing \(targets.count) item(s) to share..."
@@ -651,7 +707,7 @@ struct FileBrowserView: View {
     }
 
     private func runBatchZip() {
-        let targets = selectedItemsForBatch.map(\.fileURL)
+        let targets = resolveSelectedItemsForBatch().map(\.fileURL)
         guard !targets.isEmpty else { return }
         let destDir = path
         busyStatusMessage = LocalizationManager.isEnglish
@@ -685,7 +741,7 @@ struct FileBrowserView: View {
     }
 
     private func promptBatchDelete() {
-        let items = selectedItemsForBatch
+        let items = resolveSelectedItemsForBatch()
         guard !items.isEmpty else { return }
 
         let previewNames = items.prefix(3).map(\.name).joined(separator: "、")
@@ -734,6 +790,7 @@ struct FileBrowserView: View {
                         // Keep only still-existing failed items selected
                         let failedNames = Set(report.failures.map(\.name))
                         selectedIDs = Set(items.filter { failedNames.contains($0.name) }.map(\.id))
+                        visibleSelectedCount = selectedIDs.intersection(visibleIDSet).count
                     } else {
                         Haptic.shared.notify(.success)
                         exitSelectionMode()
@@ -915,28 +972,25 @@ struct FileBrowserView: View {
 
     // MARK: - Highlight & Search
 
-    private func matchesHighlight(_ item: FileItem) -> Bool {
-        guard let highlightTargetURL else { return false }
-        let targetCanon = FMNavigationStore.canonicalPath(highlightTargetURL.standardizedFileURL.path)
-        let itemCanon = FMNavigationStore.canonicalPath(item.fileURL.standardizedFileURL.path)
-        return itemCanon == targetCanon
-    }
-
     private func scrollToHighlightedIfNeeded(using proxy: ScrollViewProxy) {
         guard !didAutoScrollToHighlight,
-              highlightTargetURL != nil,
-              let matched = dirFiles.first(where: { matchesHighlight($0) }) else {
+              let targetID = normalizedHighlightID,
+              let matchedIdx = dirFiles.firstIndex(where: { $0.id == targetID }) else {
             return
         }
         didAutoScrollToHighlight = true
+        if matchedIdx >= displayLimit {
+            displayLimit = min(dirFiles.count, matchedIdx + 100)
+        }
+        let scrollID = dirFiles[matchedIdx].id
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             withAnimation(.easeInOut(duration: 0.25)) {
-                proxy.scrollTo(matched.id, anchor: .center)
+                proxy.scrollTo(scrollID, anchor: .center)
             }
         }
     }
 
-    private func filterFiles(_ files: [FileItem], query: String) -> [FileItem] {
+    nonisolated private static func filterFilesStatic(_ files: [FileItem], query: String) -> [FileItem] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return files }
         return files.filter {
@@ -945,64 +999,236 @@ struct FileBrowserView: View {
         }
     }
 
-    private func reapplySortAndFilter() {
+    nonisolated private static func sortFilesStatic(
+        files: [FileItem],
+        mode: FileSortMode,
+        ascend: Bool,
+        folderSizes: [String: Int64]
+    ) -> [FileItem] {
+        guard files.count > 1 else { return files }
+
+        var ordered: [FileItem]
+        switch mode {
+        case .system:
+            ordered = files
+        case .name:
+            if files.count > 2_500 {
+                ordered = files.sorted {
+                    $0.name.caseInsensitiveCompare($1.name) == .orderedAscending
+                }
+            } else {
+                ordered = files.sorted {
+                    $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }
+            }
+        case .date:
+            ordered = files.sorted { $0.modifiedDate > $1.modifiedDate }
+        case .type:
+            ordered = files.sorted { $0.type.sortOrder < $1.type.sortOrder }
+        case .size:
+            ordered = files.sorted { lhs, rhs in
+                let lSize = lhs.type == .folder ? (folderSizes[lhs.id] ?? Int64(lhs.size)) : Int64(lhs.size)
+                let rSize = rhs.type == .folder ? (folderSizes[rhs.id] ?? Int64(rhs.size)) : Int64(rhs.size)
+                return lSize < rSize
+            }
+        }
+
+        if !ascend {
+            ordered.reverse()
+        }
+
+        // Single linear O(N) partition placing hidden items first while preserving relative sort order
+        var hiddenItems: [FileItem] = []
+        var normalItems: [FileItem] = []
+        normalItems.reserveCapacity(ordered.count)
+        for item in ordered {
+            if item.hidden {
+                hiddenItems.append(item)
+            } else {
+                normalItems.append(item)
+            }
+        }
+        hiddenItems.append(contentsOf: normalItems)
+        return hiddenItems
+    }
+
+    private func applyFilterOnlyAsync(query: String) {
+        sortFilterTask?.cancel()
+        let snapshotUnfiltered = unfilteredFiles
+        sortFilterTask = Task.detached(priority: .userInitiated) {
+            if Task.isCancelled { return }
+            let filtered = Self.filterFilesStatic(snapshotUnfiltered, query: query)
+            if Task.isCancelled { return }
+            let idSet = Set(filtered.map(\.id))
+            await MainActor.run {
+                guard !Task.isCancelled else { return }
+                displayLimit = Self.displayPageSize
+                dirFiles = filtered
+                visibleIDSet = idSet
+                if isSelecting {
+                    visibleSelectedCount = selectedIDs.isEmpty ? 0 : selectedIDs.intersection(idSet).count
+                }
+            }
+        }
+    }
+
+    private func reapplySortAndFilterAsync(resetDisplayLimit: Bool) {
+        sortFilterTask?.cancel()
         let source = rawFiles.isEmpty ? unfilteredFiles : rawFiles
-        let sorted = sortFiles(files: source)
-        unfilteredFiles = sorted
-        dirFiles = filterFiles(sorted, query: searchText)
+        let mode = chosenSort
+        let ascend = filesAscend
+        let sizesSnap = folderSizes
+        let query = searchText
+
+        sortFilterTask = Task.detached(priority: .userInitiated) {
+            if Task.isCancelled { return }
+            let sorted = Self.sortFilesStatic(files: source, mode: mode, ascend: ascend, folderSizes: sizesSnap)
+            if Task.isCancelled { return }
+            let filtered = Self.filterFilesStatic(sorted, query: query)
+            if Task.isCancelled { return }
+            let idSet = Set(filtered.map(\.id))
+            await MainActor.run {
+                guard !Task.isCancelled else { return }
+                if resetDisplayLimit {
+                    displayLimit = Self.displayPageSize
+                }
+                unfilteredFiles = sorted
+                dirFiles = filtered
+                visibleIDSet = idSet
+                if isSelecting {
+                    visibleSelectedCount = selectedIDs.isEmpty ? 0 : selectedIDs.intersection(idSet).count
+                }
+                loadRevision &+= 1
+            }
+        }
     }
     
     // MARK: - Load & Async Folder Sizing
 
     private func loadFilesFromPath() {
-        isLoading = true
+        loadTask?.cancel()
+        sortFilterTask?.cancel()
         folderSizeTask?.cancel()
         folderSizeTask = nil
         folderSizes = [:]
+        isLoading = true
 
         let currentMaxInode = Int64(maxInode)
         let currentPath = path
         let containerMode = isContainer
-        DispatchQueue.global(qos: .userInitiated).async {
-            do {
-                var unsortedFiles: [FileItem] = []
-                if containerMode {
-                    let paths = fsHandlers.getDirPaths(currentPath.path, maxInode: currentMaxInode)
-                    for p in paths {
-                        unsortedFiles.append(getFileItem(at: URL(fileURLWithPath: p), isContainer: true))
+        let treatChildrenAsContainers = (currentPath == FSURL.appGroup || currentPath == FSURL.systemData)
+        let needsGrant = shouldGrant
+        let mode = chosenSort
+        let ascend = filesAscend
+        let query = searchText
+
+        loadTask = Task.detached(priority: .userInitiated) {
+            if needsGrant {
+                let granted = await MainActor.run {
+                    wq.grantAccess(path: currentPath.path, requireWrite: false).0
+                }
+                guard !Task.isCancelled else { return }
+                if !granted {
+                    await MainActor.run {
+                        guard !Task.isCancelled else { return }
+                        showFailure = true
+                        failMsg = L("无权访问该目录。")
+                        isLoading = false
                     }
-                } else {
-                    let pathFiles = try fm.contentsOfDirectory(at: currentPath, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey])
-                    
-                    unsortedFiles = pathFiles.map { fileURL in
-                        if currentPath == FSURL.appGroup || currentPath == FSURL.systemData {
-                            return getFileItem(at: fileURL, isContainer: true)
-                        } else {
-                            return getFileItem(at: fileURL)
+                    return
+                }
+            }
+
+            if !containerMode {
+                await MainActor.run {
+                    guard !Task.isCancelled else { return }
+                    FMNavigationStore.shared.record(url: currentPath)
+                }
+            }
+
+            do {
+                let loadedFiles: [FileItem]
+                if containerMode {
+                    let paths: [String] = await withCheckedContinuation { continuation in
+                        DispatchQueue.global(qos: .userInitiated).async {
+                            let resolved = fsHandlers.getDirPaths(currentPath.path, maxInode: currentMaxInode)
+                            continuation.resume(returning: resolved)
                         }
                     }
+                    guard !Task.isCancelled else { return }
+                    var containerItems: [FileItem] = []
+                    containerItems.reserveCapacity(paths.count)
+                    for p in paths {
+                        if Task.isCancelled { return }
+                        let item = await MainActor.run {
+                            getFileItem(at: URL(fileURLWithPath: p), isContainer: true)
+                        }
+                        containerItems.append(item)
+                    }
+                    loadedFiles = containerItems
+                } else if treatChildrenAsContainers {
+                    guard let rawScanned = try enumerateDirectoryItemsFast(
+                        at: currentPath,
+                        isCancelled: { Task.isCancelled }
+                    ) else {
+                        return
+                    }
+                    var labeledItems: [FileItem] = []
+                    labeledItems.reserveCapacity(rawScanned.count)
+                    for base in rawScanned {
+                        if Task.isCancelled { return }
+                        let item = await MainActor.run {
+                            getFileItem(at: base.fileURL, isContainer: true)
+                        }
+                        labeledItems.append(item)
+                    }
+                    loadedFiles = labeledItems
+                } else {
+                    guard let scanned = try enumerateDirectoryItemsFast(
+                        at: currentPath,
+                        isCancelled: { Task.isCancelled }
+                    ) else {
+                        return
+                    }
+                    loadedFiles = scanned
                 }
-                DispatchQueue.main.async {
+
+                guard !Task.isCancelled else { return }
+                let sorted = Self.sortFilesStatic(files: loadedFiles, mode: mode, ascend: ascend, folderSizes: [:])
+                guard !Task.isCancelled else { return }
+                let filtered = Self.filterFilesStatic(sorted, query: query)
+                guard !Task.isCancelled else { return }
+                let idSet = Set(filtered.map(\.id))
+
+                await MainActor.run {
+                    guard !Task.isCancelled else { return }
                     showFailure = false
-                    rawFiles = unsortedFiles
-                    let sorted = sortFiles(files: unsortedFiles)
+                    displayLimit = Self.displayPageSize
+                    rawFiles = loadedFiles
                     unfilteredFiles = sorted
-                    dirFiles = filterFiles(sorted, query: searchText)
+                    dirFiles = filtered
+                    visibleIDSet = idSet
                     if isSelecting {
-                        let validIDs = Set(unsortedFiles.map(\.id))
-                        selectedIDs = selectedIDs.intersection(validIDs)
+                        let allRawIDs = Set(loadedFiles.map(\.id))
+                        selectedIDs = selectedIDs.intersection(allRawIDs)
+                        visibleSelectedCount = selectedIDs.intersection(idSet).count
+                    } else {
+                        visibleSelectedCount = 0
                     }
                     if containerMode {
-                        mgr.storedFiles = unsortedFiles
+                        mgr.storedFiles = loadedFiles
                         mgr.storedURL = currentPath
                     }
                     hasLoaded = true
                     isLoading = false
+                    loadRevision &+= 1
                     scheduleFolderSizeCalculationIfNeeded()
                 }
             } catch {
+                guard !Task.isCancelled else { return }
                 print("(fm) failed to load files from \(currentPath): \(error.localizedDescription)")
-                DispatchQueue.main.async {
+                await MainActor.run {
+                    guard !Task.isCancelled else { return }
                     showFailure = true
                     failMsg = FileSafetyGuard.friendlyErrorDescription(error)
                     isLoading = false
@@ -1014,55 +1240,53 @@ struct FileBrowserView: View {
     private func scheduleFolderSizeCalculationIfNeeded() {
         folderSizeTask?.cancel()
         folderSizeTask = nil
+        // Skip recursive background subtree sizing when a single folder has > 400 immediate subdirectories
         guard showFolderSizes, !isContainer else { return }
 
         let folders: [(id: String, url: URL)] = rawFiles
             .filter { $0.type == .folder }
             .map { ($0.id, $0.fileURL) }
-        guard !folders.isEmpty else { return }
+        guard !folders.isEmpty, folders.count <= 400 else { return }
 
         folderSizeTask = Task.detached(priority: .utility) {
+            var pendingBatch: [String: Int64] = [:]
+            var lastFlush = ContinuousClock.now
+
             for folder in folders {
                 if Task.isCancelled { return }
                 if let size = FolderSizeCalculator.computeSize(of: folder.url) {
-                    let id = folder.id
-                    await MainActor.run {
-                        guard !Task.isCancelled else { return }
-                        folderSizes[id] = size
-                        if chosenSort == .size {
-                            reapplySortAndFilter()
+                    pendingBatch[folder.id] = size
+                    let now = ContinuousClock.now
+                    if pendingBatch.count >= 16 || (now - lastFlush) >= .milliseconds(160) {
+                        let batchToCommit = pendingBatch
+                        pendingBatch.removeAll(keepingCapacity: true)
+                        lastFlush = now
+                        await MainActor.run {
+                            guard !Task.isCancelled else { return }
+                            for (k, v) in batchToCommit {
+                                folderSizes[k] = v
+                            }
+                            if chosenSort == .size {
+                                reapplySortAndFilterAsync(resetDisplayLimit: false)
+                            }
                         }
                     }
                 }
             }
-        }
-    }
-    
-    private func sortFiles(files: [FileItem]) -> [FileItem] {
-        var sortedFiles: [FileItem]
-        
-        switch chosenSort {
-        case .system:
-            sortedFiles = files
-        case .name:
-            sortedFiles = files.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        case .date:
-            sortedFiles = files.sorted { $0.modifiedDate > $1.modifiedDate }
-        case .type:
-            sortedFiles = files.sorted { $0.type.sortOrder < $1.type.sortOrder }
-        case .size:
-            sortedFiles = files.sorted { lhs, rhs in
-                let lSize = lhs.type == .folder ? (folderSizes[lhs.id] ?? Int64(lhs.size)) : Int64(lhs.size)
-                let rSize = rhs.type == .folder ? (folderSizes[rhs.id] ?? Int64(rhs.size)) : Int64(rhs.size)
-                return lSize < rSize
+
+            if !pendingBatch.isEmpty && !Task.isCancelled {
+                let finalBatch = pendingBatch
+                await MainActor.run {
+                    guard !Task.isCancelled else { return }
+                    for (k, v) in finalBatch {
+                        folderSizes[k] = v
+                    }
+                    if chosenSort == .size {
+                        reapplySortAndFilterAsync(resetDisplayLimit: false)
+                    }
+                }
             }
         }
-
-        sortedFiles = filesAscend ? sortedFiles : sortedFiles.reversed()
-        sortedFiles = sortedFiles.sorted { a, b in
-            a.hidden && !b.hidden
-        }
-        return sortedFiles
     }
     
     // MARK: - Import Files & Folders

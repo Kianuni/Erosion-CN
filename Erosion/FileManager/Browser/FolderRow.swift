@@ -21,7 +21,6 @@ struct FolderRow: View {
     var onBusyChange: ((String?) -> Void)? = nil
     
     @State private var previewURL: URL?
-    @State private var folderType: FolderType = .normal
     
     @State private var showInfo = false
     @State private var showWiFiShare = false
@@ -50,7 +49,7 @@ struct FolderRow: View {
                         Spacer()
 
                         if let measuredSize {
-                            Text(ByteCountFormatter.string(fromByteCount: measuredSize, countStyle: .file))
+                            Text(FastFileMetaCache.formatBytes(measuredSize))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -73,7 +72,7 @@ struct FolderRow: View {
                         Spacer()
 
                         if let measuredSize {
-                            Text(ByteCountFormatter.string(fromByteCount: measuredSize, countStyle: .file))
+                            Text(FastFileMetaCache.formatBytes(measuredSize))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -90,9 +89,6 @@ struct FolderRow: View {
             }
         }
         .foregroundStyle(Color(.label))
-        .onAppear {
-            folderType = getFolderType(url: file.fileURL)
-        }
         .sheet(isPresented: $showInfo) {
             InfoViewer(file)
         }

@@ -818,29 +818,130 @@ func copyFileToClipboard(_ url: URL) -> Bool {
     return false
 }
 
-private nonisolated func regularFileSizeIfSmall(_ url: URL, limitBytes: Int64 = 8 * 1024 * 1024) -> Bool {
+private nonisolated let knownBinaryExtensions: Set<String> = [
+    "jpg", "jpeg", "png", "heic", "heif", "gif", "webp", "bmp", "ico", "tiff", "tif",
+    "mp4", "mov", "m4v", "avi", "mkv", "m4a", "mp3", "wav", "aac", "flac", "ogg", "caf",
+    "zip", "ipa", "tipa", "tar", "gz", "bz2", "xz", "7z", "rar", "dmg", "pkg",
+    "sqlite", "sqlite3", "db", "sqlitedb", "wal", "shm", "csstore", "car", "nib", "mom", "omo",
+    "dylib", "so", "a", "o", "ttf", "otf", "ttc", "woff", "woff2", "pdf", "caar", "tendies"
+]
+
+private nonisolated let knownTextExtensions: Set<String> = [
+    "txt", "md", "markdown", "json", "jsonl", "log", "xml", "html", "htm", "css",
+    "js", "mjs", "ts", "tsx", "jsx", "py", "sh", "zsh", "bash", "conf", "cfg", "ini",
+    "yaml", "yml", "toml", "csv", "tsv", "caml", "svg", "c", "h", "m", "mm", "cpp",
+    "hpp", "swift", "sql", "entitlements", "xcprivacy", "xcconfig", "gitignore"
+]
+
+private nonisolated func regularFileStat(_ url: URL) -> stat? {
     var st = stat()
-    guard stat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return false }
-    return Int64(st.st_size) <= limitBytes
+    guard stat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return nil }
+    return st
 }
 
-func conformsToPlistViewer(_ url: URL) -> Bool {
-    guard regularFileSizeIfSmall(url) else { return false }
-    do {
-        guard let data = try? Data(contentsOf: url) else { return false }
-        let _ = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String : Any]
-        return true
-    } catch {
-        return false
+private nonisolated func readFilePrefix(_ url: URL, maxBytes: Int) -> Data? {
+    let fd = Darwin.open(url.path, O_RDONLY)
+    guard fd >= 0 else { return nil }
+    defer { Darwin.close(fd) }
+
+    var buf = [UInt8](repeating: 0, count: maxBytes)
+    let n = buf.withUnsafeMutableBytes { rawPtr -> Int in
+        guard let base = rawPtr.baseAddress else { return -1 }
+        return Darwin.read(fd, base, maxBytes)
     }
+    guard n >= 0 else { return nil }
+    return Data(buf.prefix(n))
 }
 
-func conformsToTextViewer(_ url: URL) -> Bool {
-    guard regularFileSizeIfSmall(url) else { return false }
-    do {
-        let _ = try String(contentsOf: url, encoding: .utf8)
-        return true
-    } catch {
+/// Validates whether a trailing-truncated UTF-8 byte prefix is valid UTF-8 (ignoring an incomplete multi-byte character cut at the buffer boundary).
+private nonisolated func isValidUTF8Prefix(_ data: Data) -> Bool {
+    if data.isEmpty { return true }
+    let bytes = [UInt8](data)
+
+    // Allow UTF-16 BOM text files only when explicitly UTF-8 decoded elsewhere; TextViewer reads UTF-8.
+    if bytes.contains(0x00) {
         return false
     }
+
+    // Trim at most 3 trailing continuation/lead bytes that were split right at the 4 KB read boundary.
+    var checkCount = bytes.count
+    let minStop = max(0, bytes.count - 3)
+    var i = bytes.count - 1
+    while i >= minStop {
+        let b = bytes[i]
+        if (b & 0x80) == 0x00 {
+            // Single-byte ASCII ends cleanly at `i`
+            break
+        } else if (b & 0xC0) == 0xC0 {
+            // Leading byte of a multi-byte UTF-8 sequence starting at `i`
+            let expectedLen: Int
+            if (b & 0xE0) == 0xC0 { expectedLen = 2 }
+            else if (b & 0xF0) == 0xE0 { expectedLen = 3 }
+            else if (b & 0xF8) == 0xF0 { expectedLen = 4 }
+            else { return false }
+
+            if i + expectedLen > bytes.count {
+                checkCount = i
+            }
+            break
+        }
+        i -= 1
+    }
+
+    return String(bytes: bytes.prefix(checkCount), encoding: .utf8) != nil
+}
+
+nonisolated func conformsToPlistViewer(_ url: URL) -> Bool {
+    let ext = url.pathExtension.lowercased()
+    if !ext.isEmpty && knownBinaryExtensions.contains(ext) {
+        return false
+    }
+    guard let st = regularFileStat(url),
+          st.st_size > 0,
+          Int64(st.st_size) <= 4 * 1024 * 1024,
+          let header = readFilePrefix(url, maxBytes: 128),
+          !header.isEmpty else {
+        return false
+    }
+
+    let isBinaryPlist = header.starts(with: [0x62, 0x70, 0x6C, 0x69, 0x73, 0x74]) // "bplist"
+    var looksLikeStructuredPlist = isBinaryPlist
+    if !looksLikeStructuredPlist,
+       let prefixStr = String(data: header, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) {
+        looksLikeStructuredPlist = prefixStr.hasPrefix("<?xml")
+            || prefixStr.hasPrefix("<!DOCTYPE plist")
+            || prefixStr.hasPrefix("<plist")
+            || ((ext == "plist" || ext == "strings" || ext == "entitlements" || ext == "xcprivacy") && (prefixStr.hasPrefix("{") || prefixStr.hasPrefix("(") || prefixStr.hasPrefix("/*") || prefixStr.hasPrefix("//") || prefixStr.hasPrefix("\"")))
+    }
+    guard looksLikeStructuredPlist else { return false }
+
+    guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+          let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) else {
+        return false
+    }
+    return obj is [String: Any]
+}
+
+nonisolated func conformsToTextViewer(_ url: URL) -> Bool {
+    let ext = url.pathExtension.lowercased()
+    if !ext.isEmpty && knownBinaryExtensions.contains(ext) {
+        return false
+    }
+    guard let st = regularFileStat(url),
+          Int64(st.st_size) <= 8 * 1024 * 1024 else {
+        return false
+    }
+    if st.st_size == 0 {
+        return true
+    }
+    if !ext.isEmpty && knownTextExtensions.contains(ext) {
+        if let sample = readFilePrefix(url, maxBytes: 1024) {
+            return isValidUTF8Prefix(sample)
+        }
+        return true
+    }
+    guard let sample = readFilePrefix(url, maxBytes: 4096) else {
+        return false
+    }
+    return isValidUTF8Prefix(sample)
 }
