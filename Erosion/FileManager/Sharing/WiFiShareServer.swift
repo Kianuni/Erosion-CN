@@ -1298,6 +1298,10 @@ private nonisolated final class ConnectionSession: @unchecked Sendable {
         Content-Length: \(fileSize)\r
         Content-Disposition: attachment; filename="\(asciiSafe)"; filename*=UTF-8''\(encodedName)\r
         Cache-Control: no-store\r
+        X-Content-Type-Options: nosniff\r
+        X-Frame-Options: DENY\r
+        Referrer-Policy: no-referrer\r
+        Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r
         Connection: close\r
         \r
 
@@ -1653,6 +1657,11 @@ private nonisolated final class ConnectionSession: @unchecked Sendable {
         WWW-Authenticate: Basic realm="Erosion Wi-Fi Share", charset="UTF-8"\r
         Content-Type: text/plain; charset=utf-8\r
         Content-Length: \(bodyData.count)\r
+        Cache-Control: no-store\r
+        X-Content-Type-Options: nosniff\r
+        X-Frame-Options: DENY\r
+        Referrer-Policy: no-referrer\r
+        Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r
         Connection: close\r
         \r
 
@@ -1667,6 +1676,10 @@ private nonisolated final class ConnectionSession: @unchecked Sendable {
         Content-Type: text/html; charset=utf-8\r
         Content-Length: \(bodyData.count)\r
         Cache-Control: no-store\r
+        X-Content-Type-Options: nosniff\r
+        X-Frame-Options: DENY\r
+        Referrer-Policy: no-referrer\r
+        Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\r
         Connection: close\r
         \r
 
@@ -1681,6 +1694,10 @@ private nonisolated final class ConnectionSession: @unchecked Sendable {
         Content-Type: application/json; charset=utf-8\r
         Content-Length: \(bodyData.count)\r
         Cache-Control: no-store\r
+        X-Content-Type-Options: nosniff\r
+        X-Frame-Options: DENY\r
+        Referrer-Policy: no-referrer\r
+        Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r
         Connection: close\r
         \r
 
@@ -1695,6 +1712,10 @@ private nonisolated final class ConnectionSession: @unchecked Sendable {
         Content-Type: text/plain; charset=utf-8\r
         Content-Length: \(bodyData.count)\r
         Cache-Control: no-store\r
+        X-Content-Type-Options: nosniff\r
+        X-Frame-Options: DENY\r
+        Referrer-Policy: no-referrer\r
+        Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r
         Connection: close\r
         \r
 

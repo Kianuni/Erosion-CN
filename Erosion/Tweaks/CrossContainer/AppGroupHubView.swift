@@ -332,6 +332,8 @@ struct AppGroupHubView: View {
         DOMAIN-SUFFIX,anthropic.com,\(policy)
         DOMAIN-SUFFIX,claude.ai,\(policy)
         DOMAIN-SUFFIX,claudeusercontent.com,\(policy)
+        DOMAIN-SUFFIX,x.ai,\(policy)
+        DOMAIN-SUFFIX,grok.com,\(policy)
         """
     }
 
@@ -357,6 +359,8 @@ struct AppGroupHubView: View {
             - "+.push.apple.com"
             - "gspe1-ssl.ls.apple.com"
             - "api-siri-prod.apple.com"
+            - "+.issuer.apple.com"
+            - "+.ropes.apple.com"
             - "mask-api.icloud.com"
             - "mask.icloud.com"
             - "mask-h2.icloud.com"
@@ -403,6 +407,8 @@ struct AppGroupHubView: View {
           - DOMAIN-SUFFIX,anthropic.com,\(policy)
           - DOMAIN-SUFFIX,claude.ai,\(policy)
           - DOMAIN-SUFFIX,claudeusercontent.com,\(policy)
+          - DOMAIN-SUFFIX,x.ai,\(policy)
+          - DOMAIN-SUFFIX,grok.com,\(policy)
         """
     }
 
