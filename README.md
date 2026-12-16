@@ -23,7 +23,7 @@
 ---
 
 > [!WARNING]
-> **系统版本重要提醒（2026-11-17）**：苹果已于 **`iOS / iPadOS 27.3 beta 2`（Build `24C5049d`）** 正式封堵 `worse_query` 沙盒漏洞——升级后将无法读写 `MobileGestalt` 且已生效的修改会被系统重置。**当前最高仅支持至 `27.3 beta 1`**，强烈建议停留在 **`iOS 27.2.1`**（功能最完整）并关闭系统自动更新。
+> **系统版本重要提醒（2026-12-16 更新）**：苹果已自 **`iOS / iPadOS 27.3 beta 2`（Build `24C5049d`）** 起直至 **`iOS / iPadOS 27.3 正式版`（Build `24C69`）** 彻底封堵 `worse_query` 沙盒漏洞——升级后将无法读写 `MobileGestalt`，已生效的修改会被系统重置，且国行（`CH/A`）在 `27.3 正式版` 已切换为本土千问 AI 策略。**当前最高仅支持至 `27.3 beta 1`**，强烈建议停留在 **`iOS 27.2.1`**（功能最完整）并关闭系统自动更新。
 
 ## 项目简介
 
@@ -161,14 +161,14 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
     1. **本机缓存的冷却**：令牌端返回 `retry-after` 后，`privatecloudcomputed` 会缓存冷却期并在本机秒拒（日志 `Code=1009 "Rate-limited for token issuer based on retry-after header"`），**重启手机可清掉这一层**；
     2. **苹果服务器端的配额限流**：若重启后仍报 `Code=1009 "Rate limited"`（或万人共用机场节点高并发抢令牌），说明命中服务端频率配额，请停手等待数小时至约 24 小时自然恢复（期间端侧「快速」消除不受影响）。
 * **情况 C — `iOS 27.3 beta` 国行设备：四要素全对、网络也正常，依然报错（转圈或瞬间均可能）**：
-  - **原因**：`27.3 beta 1` 新增了国行（`CH`）设备专属的 AI 策略分支。照片 App 的本地资格检查（`GenerativeFunctionsFoundation`）只要从任一来源识别到 `CH` 硬件，就会查询「国行 AI 策略」，而苹果服务器目前尚未下发该策略，于是**在发出任何云端请求前就本地拦截**。日志特征：
+  - **原因**：`27.3 beta 1` 新增了国行（`CH`）设备专属的 AI 策略分支。照片 App 的本地资格检查（`GenerativeFunctionsFoundation`）只要从任一来源识别到 `CH` 硬件，就会查询「国行 AI 策略」而非海外 PCC；在 `27.3 beta 1` 下因该策略尚未正式启用，于是**在发出任何云端请求前就本地拦截**（后续 `27.3 正式版` 对国行全面切换为本土千问策略并同步封堵了 `worse_query`）。日志特征：
     ```
     [GenerativeFunctionsFoundation:Eligibility] Eligibility returned no CN region policy on a CH region code device
     ```
     该检查读取的并非 `MobileGestalt` 缓存中的 `RegionCode`（探针显示 `LL` 也会触发），推测直读主板 `SysCfg` 非缓存信息，**改 `MobileGestalt` 无法绕过**（⚠️ 切勿尝试注入非缓存键，会触发开机缓存重置）。已有多例实锤（[#13](https://github.com/Kianuni/Erosion-CN/issues/13)、[#22](https://github.com/Kianuni/Erosion-CN/issues/22)、[#28](https://github.com/Kianuni/Erosion-CN/issues/28)）。
-  - **解决**：降回 **`iOS 27.2.x`**（需苹果仍在验证该版本；`27.2.1` 无此检查，已确认高质量消除正常），降级前务必先在 Erosion 执行「一键恢复原厂」或「清除并重建缓存」并用电脑完整备份（`27.3` 的备份无法直接恢复到 `27.2.1`）；或留在 `27.3 beta` 等待苹果后续下发策略 / 调整判定。Siri 聊天、写作工具、视觉智能（跑马灯，走 OpenAI / Google）等不依赖该检查的功能不受影响。
+  - **解决**：停留在 **`iOS 27.0 – 27.2.1`**（`27.2.1` 无此检查，已确认高质量消除正常；若苹果仍验证 `27.2.x` 且打算降级，降级前务必先在 Erosion 执行「一键恢复原厂」或「清除并重建缓存」并用电脑完整备份，`27.3` 备份无法直接恢复到 `27.2.1`）。Siri 聊天、写作工具、视觉智能（跑马灯，走 OpenAI / Google）等不依赖该检查的功能在 `27.3 beta 1` 不受影响。
 * **如何区分三种情况**：Mac 连接 iPhone 复现一次报错后执行 `sudo log collect --device --last 5m --output ~/Desktop/pcc.logarchive`，再用 `log show ~/Desktop/pcc.logarchive --style compact --predicate 'process == "privatecloudcomputed" OR process == "modelmanagerd" OR process == "Photos"' | grep -E "1009|Rate limited|region policy|InferenceError"` 过滤：出现 `1009` 为限流（情况 B），出现 `no CN region policy` 为情况 C。
-* **切勿盲目升级新测试版**：底层 `worse_query` 写入漏洞目前仅确认支持至 **`iOS 27.0 – 27.2.1` 及 `iOS 27.3 beta 1`**（若准备降级/刷机，请务必先在 Erosion 内执行「一键恢复原厂」或「清除并重建缓存」后再刷机）。请关闭系统自动更新，**切勿升级至 `27.3 beta 2` 及后续新测试版**。
+* **切勿盲目升级新版本**：底层 `worse_query` 写入漏洞仅支持至 **`iOS 27.0 – 27.2.1` 及 `iOS 27.3 beta 1`**（若准备降级/刷机，请务必先在 Erosion 内执行「一键恢复原厂」或「清除并重建缓存」后再刷机）。请关闭系统自动更新，**切勿升级至 `27.3 beta 2`、`27.3 正式版 (24C69)` 及后续版本**。
 
 ### Q7：自签证书 7 天过期、卸载重装 App 会导致修改失效或丢失原厂备份吗？
 * **都不会。** 所有修改均以原位覆盖方式持久化保存在系统缓存中，无需后台常驻，证书过期打不开或删除 App **完全不影响已生效的功能**。
