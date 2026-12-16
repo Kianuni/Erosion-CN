@@ -117,7 +117,7 @@ struct CrashDiagnosticsView: View {
                     }
                 }
             } header: {
-                HeaderLabel(L("概览与空间清理 [测试]"), symbol: "stethoscope")
+                HeaderLabel(Bi("概览与空间清理", "Overview & Cleanup"), symbol: "stethoscope")
             }
 
             Section {
@@ -166,7 +166,7 @@ struct CrashDiagnosticsView: View {
             }
         }
         .searchable(text: $searchText, prompt: "搜索进程名、异常信号或文件名")
-        .navigationTitle("崩溃与杀后台分析 [测试]")
+        .navigationTitle(Bi("崩溃与杀后台日志", "Crash & Jetsam Logs"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

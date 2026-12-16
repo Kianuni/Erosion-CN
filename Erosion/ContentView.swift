@@ -20,13 +20,12 @@ struct ContentView: View {
                 if isWorseQueryPatchedOS() {
                     Section {
                         CompactAlert(
-                            title: LocalizationManager.isEnglish
-                                ? "worse_query Patched on This iOS Build"
-                                : "当前系统版本已封堵 worse_query 漏洞",
+                            title: Bi("当前系统不支持", "Unsupported iOS Version"),
                             symbol: "exclamationmark.octagon.fill",
-                            text: LocalizationManager.isEnglish
-                                ? "Apple patched worse_query in iOS 27.3 beta 2+ (and 26.7.3+). System/MobileGestalt writes are unavailable on this OS build. Highest supported version is iOS 27.3 beta 1, and iOS 27.2.1 is recommended."
-                                : "Apple 已于 iOS 27.3 beta 2+（及 26.7.3+）封堵 worse_query 沙盒漏洞，当前系统无法写入 MobileGestalt 或跨容器修改文件。最高仅支持至 iOS 27.3 beta 1，强烈建议停留在 iOS 27.2.1。",
+                            text: Bi(
+                                "iOS 27.3 beta 2+（及 26.7.3+）已修复沙盒漏洞，最高支持至 iOS 27.3 beta 1（推荐 27.2.1）。",
+                                "iOS 27.3 beta 2+ (and 26.7.3+) patched the sandbox exploit. Supported up to iOS 27.3 beta 1 (27.2.1 recommended)."
+                            ),
                             color: .red
                         )
                         .listRowInsets(EdgeInsets())
@@ -37,13 +36,12 @@ struct ContentView: View {
                 if isRunningInLiveContainer() {
                     Section {
                         CompactAlert(
-                            title: LocalizationManager.isEnglish
-                                ? "Running Inside LiveContainer"
-                                : "检测到当前运行在 LiveContainer 内",
+                            title: Bi("运行于 LiveContainer", "Running in LiveContainer"),
                             symbol: "shippingbox.circle.fill",
-                            text: LocalizationManager.isEnglish
-                                ? "Currently running inside LiveContainer: if container authorization fails, please check host App Group configuration in LiveContainer's app settings, or install as a standalone sideloaded app."
-                                : "当前运行在 LiveContainer 内，若遇到容器授权失败，请在 LiveContainer 应用设置中检查宿主 App Group 配置，或使用独立侧载安装。",
+                            text: Bi(
+                                "若遇到授权失败，请在 LiveContainer 设置中检查宿主 App Group，或改为独立侧载。",
+                                "If authorization fails, verify host App Group settings in LiveContainer or install standalone."
+                            ),
                             color: .orange
                         )
                         .listRowInsets(EdgeInsets())
@@ -54,13 +52,15 @@ struct ContentView: View {
                 if stagingVault.activeStagedItemsCount > 0 {
                     Section {
                         CompactAlert(
-                            title: LocalizationManager.isEnglish
-                                ? "Do NOT Uninstall Erosion (\(stagingVault.activeStagedItemsCount) Staged)"
-                                : "切勿卸载 Erosion（暂存舱有 \(stagingVault.activeStagedItemsCount) 份待还原数据）",
+                            title: Bi(
+                                "暂存舱有 \(stagingVault.activeStagedItemsCount) 份待还原数据",
+                                "\(stagingVault.activeStagedItemsCount) Snapshot(s) Awaiting Restore"
+                            ),
                             symbol: "externaldrive.badge.exclamationmark",
-                            text: LocalizationManager.isEnglish
-                                ? "APFS Swap Vault holds \(stagingVault.activeStagedItemsCount) staged app snapshot(s) awaiting restore. Do NOT delete Erosion until you restore and release the vault in Tweaks → App & Game Save Manager."
-                                : "APFS 零空间暂存舱当前保存着 \(stagingVault.activeStagedItemsCount) 份应用数据等待还原。请前往「功能修改 → 应用与游戏存档管理」完成还原并释放暂存舱前，切勿卸载本应用！",
+                            text: Bi(
+                                "完成还原前请勿卸载本应用。",
+                                "Do not uninstall Erosion before restoring your staged app data."
+                            ),
                             color: .orange
                         )
                         .listRowInsets(EdgeInsets())
@@ -68,9 +68,7 @@ struct ContentView: View {
 
                         NavigationLink(destination: AppDataBackupView()) {
                             Label(
-                                LocalizationManager.isEnglish
-                                    ? "Open App & Game Save Manager (APFS Vault)"
-                                    : "前往：应用与游戏存档管理 (APFS 暂存舱)",
+                                Bi("前往存档管理还原", "Open Save Manager to Restore"),
                                 systemImage: "bolt.shield.fill"
                             )
                             .foregroundStyle(.orange)
@@ -100,7 +98,7 @@ struct ContentView: View {
                 } header: {
                     HeaderLabel("快捷操作", symbol: "gearshape")
                 } footer: {
-                    Text("「一键恢复原机出厂参数」将校验并原位还原 MobileGestalt 原厂备份（含跨重装系统金库冗余与 SHA-256 核验），同时自动清除锁屏底部文字、资产铭牌、伪监管残留与拨号键盘缓存。")
+                    Text(Bi("恢复出厂参数将还原原厂备份，并一并清除锁屏文字、铭牌与拨号盘修改。", "Restores factory MobileGestalt backup and clears lock-screen text, asset tag, and keypad themes."))
                 }
             }
             .navigationTitle("Erosion")

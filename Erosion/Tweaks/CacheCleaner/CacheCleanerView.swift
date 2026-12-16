@@ -191,7 +191,7 @@ struct CacheCleanerView: View {
             } header: {
                 HeaderLabel(L("空间释放概览"), symbol: "chart.pie.fill")
             } footer: {
-                Text("本工具仅清理各容器下的 Library/Caches、tmp 与 WebKit 网页缓存，保留目录本身与权限，100% 不影响应用聊天记录、账号登录态与用户文档。")
+                Text(Bi("仅清理缓存与临时文件，不影响聊天记录、登录状态与个人文档。", "Clears caches and temp files only; chats, logins, and documents remain intact."))
             }
 
             Section {

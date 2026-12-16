@@ -1552,42 +1552,11 @@ struct AdCacheBlockerView: View {
                     isOn: $showEmptyApps
                 )
             } header: {
-                HeaderLabel(Self.isEn ? "Anti-Recreate Lock & Coverage" : "防重建精准锁死概览", symbol: "lock.shield")
+                HeaderLabel(Self.isEn ? "Ad Cache Lock Overview" : "广告缓存锁死概览", symbol: "lock.shield")
             } footer: {
                 Text(Self.isEn
-                     ? "Directory lock wipes cached ad files, drops a 0-byte 0444 sentinel (.erosion_adlock) inside, and sets POSIX 0555 to resist removeItem() directory recreation. Config files are emptied to valid empty JSON/Plist and locked to 0444. Covers Apps, AppGroups & your custom watch rules."
-                     : "「一键锁死」对文件夹会先清空物料、写入 0 字节 0444 防重建占位符 (.erosion_adlock) 并锁死 0555，防 SDK 删空目录重建；对广告配置文件会清空为合法空 JSON/Plist 并锁死 0444。已涵盖第三方应用、AppGroup 共享组及你收藏的自定义路径。")
-            }
-
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label {
-                        Text(Self.isEn
-                             ? "Local Lock Boundary: Locking local ad folders & configs (0555 sentinel / 0444 read-only) stops ads from caching to disk, but live ad network requests still fire and real-time in-memory ads may still appear."
-                             : "本地锁死边界：本功能仅清空并锁死本地广告缓存目录与配置文件（0555 防重建锁 / 0444 只读），阻止广告素材落盘，但应用自身的广告网络请求依然存在，纯联网实时加载的广告仍可能出现。")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } icon: {
-                        Image(systemName: "exclamationmark.shield.fill")
-                            .foregroundStyle(.orange)
-                            .font(.caption)
-                    }
-
-                    Label {
-                        Text(Self.isEn
-                             ? "Recommended Pairing: Combine with ad-blocking rules in your proxy client (Surge / Quantumult X / Loon / Stash / Shadowrocket, etc.) to block ad network requests alongside local cache locking for complete ad blocking."
-                             : "最佳搭配建议：建议配合代理工具（如 Surge / Quantumult X / Loon / Stash / Shadowrocket 等）的去广告规则屏蔽广告网络请求，「网络拦截请求 + 本地锁死残留缓存」双管齐下即可实现精准屏蔽。")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } icon: {
-                        Image(systemName: "shield.lefthalf.filled.badge.checkmark")
-                            .foregroundStyle(Color.accentColor)
-                            .font(.caption)
-                    }
-                }
-                .padding(.vertical, 2)
-            } header: {
-                HeaderLabel(Self.isEn ? "Boundary & Network Pairing Tip" : "生效边界与搭配建议", symbol: "network.badge.shield.half.filled")
+                     ? "Clears local ad caches and locks them read-only to prevent recreation. Pair with network ad-blocking rules in your proxy tool to block live streamed ads."
+                     : "清空本地广告缓存并设为只读防重建；纯联网实时加载的广告建议搭配代理工具去广告规则一并拦截。")
             }
 
             if isScanning || isOperating {

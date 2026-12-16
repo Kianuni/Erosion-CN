@@ -97,24 +97,24 @@ struct ConfigView: View {
                         }
                     )
                     
-                    TextField("自定义锁屏底部文字 (LockScreenFootnote)", text: $footnoteText)
+                    TextField(Bi("自定义锁屏底部文字", "Custom Lock Screen Footnote"), text: $footnoteText)
                 }
 
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("[测试特性] 锁屏设备资产铭牌")
+                            Text(Bi("锁屏设备铭牌", "Lock Screen Asset Tag"))
                                 .font(.subheadline.weight(.medium))
                             Spacer()
                             Button {
-                                Alertinator.shared.alert(title: L("锁屏设备资产铭牌 [测试特性]"), body: CNMsg.assetTagInfo)
+                                Alertinator.shared.alert(title: Bi("锁屏设备铭牌", "Lock Screen Asset Tag"), body: CNMsg.assetTagInfo)
                             } label: {
                                 Image(systemName: "info.circle")
                                     .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.borderless)
                         }
-                        TextField("输入防丢电话/邮箱或资产编号 (AssetTagInformation)", text: $assetTagText)
+                        TextField(Bi("输入防丢联系方式或备注", "Lost & found contact or asset note"), text: $assetTagText)
                             .font(.subheadline)
                         HStack(spacing: 8) {
                             Button("填入防丢模板") {
@@ -140,20 +140,20 @@ struct ConfigView: View {
                     }
                     .padding(.vertical, 2)
                 } header: {
-                    HeaderLabel(L("防丢铭牌扩展（测试特性）"), symbol: "tag")
+                    HeaderLabel(Bi("防丢铭牌", "Asset Tag"), symbol: "tag")
                 } footer: {
-                    Text("写入 SharedDeviceConfiguration.plist 的 AssetTagInformation 字段，留空并点击右上角“应用”即可移除。")
+                    Text(Bi("留空并点击“应用”即可移除。", "Leave blank and tap Apply to clear."))
                 }
                 
                 Section {
-                    PlainToggle(L("开启监管模式（防设置向导死循环护栏已锁定）"), infoType: .warning, infoTitle: L("监管模式保护说明"), infoMessage: CNMsg.supWarning, isOn: $supervised)
+                    PlainToggle(Bi("开启监管模式", "Supervision Mode"), subtitle: Bi("个人设备已禁用，防止激活死循环", "Disabled on retail devices to prevent Setup loop"), infoType: .warning, infoTitle: L("监管模式保护说明"), infoMessage: CNMsg.supWarning, isOn: $supervised)
                         .disabled(true)
 
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Image(systemName: auditIconName)
                                 .foregroundStyle(auditAccentColor)
-                            Text("[测试特性] 伪监管残留死锁体检")
+                            Text(Bi("伪监管残留检查", "Fake Supervision Check"))
                                 .font(.subheadline.weight(.semibold))
                             Spacer()
                             Text(auditBadgeText)
@@ -163,15 +163,21 @@ struct ConfigView: View {
                                 .background(auditAccentColor.opacity(0.15), in: Capsule())
                                 .foregroundStyle(auditAccentColor)
                         }
-                        Text(auditDetailText)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        if case .fakeSupervisionResidue = auditState {
+                            Text(auditDetailText)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        } else if case .genuineMDM = auditState {
+                            Text(auditDetailText)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
 
                         if case .fakeSupervisionResidue = auditState {
                             Button(role: .destructive) {
                                 cleanFakeSupervisionOnly()
                             } label: {
-                                Label("一键安全清除伪监管残留 (保留锁屏文字)", systemImage: "shield.lefthalf.filled.badge.checkmark")
+                                Label(Bi("清除伪监管残留", "Remove Fake Supervision Residue"), systemImage: "shield.lefthalf.filled.badge.checkmark")
                                     .font(.footnote.weight(.medium))
                             }
                             .buttonStyle(.borderedProminent)
@@ -181,7 +187,7 @@ struct ConfigView: View {
                     }
                     .padding(.vertical, 3)
                 } header: {
-                    HeaderLabel(L("监管设置与安全体检（测试特性）"), symbol: "eye")
+                    HeaderLabel(Bi("监管状态", "Supervision"), symbol: "eye")
                 }
             }
             .navigationTitle("系统配置与监管")

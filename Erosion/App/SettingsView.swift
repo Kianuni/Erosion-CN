@@ -24,24 +24,22 @@ struct SettingsView: View {
                     }
                     Toggle("应用修改后自动注销", isOn: $autoRespring)
                     PlainToggle(
-                        "[测试特性] CSStore2 极速容器映射引擎",
-                        subtitle: "通过 LaunchServices 二进制库毫秒级解析全机应用与共享组，替代慢速 Inode 遍历",
+                        Bi("极速容器扫描", "Fast Container Indexing"),
+                        subtitle: Bi("快速加载应用列表与名称", "Accelerates app list and name lookup"),
                         infoType: .info,
-                        infoTitle: "CSStore2 极速容器引擎（测试特性）",
+                        infoTitle: Bi("极速容器扫描说明", "Fast Container Indexing"),
                         infoMessage: "从 InternalDaemon 只读解析 com.apple.LaunchServices-*.csstore 二进制库（魔数 bdsl），可在数十毫秒内完成全机应用容器、扩展插件与 AppGroup 映射并显示应用名称；若读取失败会自动无缝回退至传统 pathleak 遍历。",
                         isOn: $useCSStoreFastScan
                     )
                     if useCSStoreFastScan {
-                        Button("刷新 CSStore2 容器图谱缓存") {
+                        Button(Bi("刷新应用列表缓存", "Refresh App Index Cache")) {
                             CSStoreEngine.shared.invalidate()
                             let summary = CSStoreEngine.shared.summaryText()
-                            Alertinator.shared.alert(title: "CSStore2 图谱状态", body: summary)
+                            Alertinator.shared.alert(title: Bi("应用索引状态", "App Index Status"), body: summary)
                         }
                     }
                 } header: {
                     HeaderLabel("应用设置", symbol: "gearshape")
-                } footer: {
-                    Text("在成功应用功能修改后自动触发设备注销 (Respring)。标记为 [测试特性] 的功能若遇系统兼容异常可随时在此关闭并回退。")
                 }
                 
                 Section {
@@ -49,7 +47,7 @@ struct SettingsView: View {
                 } header: {
                     HeaderLabel("关于", symbol: "info.circle")
                 } footer: {
-                    Text("基于 [jailbreak.party](https://jailbreak.party) 上游构建 · Kianuni 中英双语与防白苹果安全加固版")
+                    Text(Bi("基于 [jailbreak.party](https://jailbreak.party) 上游构建 · Kianuni 维护版", "Based on [jailbreak.party](https://jailbreak.party) upstream · Maintained by Kianuni"))
                 }
 
                 Section {

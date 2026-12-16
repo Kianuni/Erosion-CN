@@ -142,9 +142,9 @@ struct PowerTelemetryView: View {
                     }
                     metricRow(title: L("最近快照采样时间"), value: formatDate(latest.timestamp))
                 } header: {
-                    HeaderLabel(L("物理电芯全维度指标 [测试]"), symbol: "battery.100percent.bolt")
+                    HeaderLabel(Bi("物理电芯核心指标", "Physical Battery Metrics"), symbol: "battery.100percent.bolt")
                 } footer: {
-                    Text("提示：系统“设置 -> 电池健康”显示的百分比经过平滑校准算法修饰，而 AppleRawMaxCapacity 反映 PMU 电量计芯片测得的真实物理满电容量。")
+                    Text(Bi("物理满电容量取自电池管理芯片实测值，可能与系统设置平滑显示值略有差异。", "Raw max capacity reflects direct PMU telemetry and may differ slightly from smoothed Settings values."))
                 }
             }
 
@@ -166,7 +166,7 @@ struct PowerTelemetryView: View {
                         }
                     }
                 } header: {
-                    HeaderLabel(L("近期芯片温控与降频记录 [测试]"), symbol: "flame")
+                    HeaderLabel(Bi("近期芯片温控与降频记录", "Recent Thermal Events"), symbol: "flame")
                 }
             }
 
@@ -196,7 +196,7 @@ struct PowerTelemetryView: View {
                 }
             }
         }
-        .navigationTitle("电池与温控遥测 [测试]")
+        .navigationTitle(Bi("电池与温控状态", "Battery & Thermals"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

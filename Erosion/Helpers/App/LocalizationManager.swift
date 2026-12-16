@@ -138,6 +138,11 @@ nonisolated public func L(_ value: String.LocalizationValue) -> String {
     )
 }
 
+@inline(__always)
+nonisolated public func Bi(_ zh: String, _ en: String) -> String {
+    LocalizationManager.isEnglish ? en : zh
+}
+
 public extension String {
     nonisolated var loc: String {
         LocalizationManager.localizedKey(self)

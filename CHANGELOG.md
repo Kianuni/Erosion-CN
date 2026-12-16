@@ -135,6 +135,10 @@
       1. **单次 `lstat` 极速扫描与退出即刻取消**：采用可随时中断的底层 `opendir`/`readdir` + `lstat` 异步扫描，移除逐文件 `DateFormatter` 初始化与重复属性查询，并将排序、搜索过滤全部移出主线程，目录加载中途点击返回可即刻中断并秒退；
       2. **消除滚动期间的主线程磁盘读取**：移除单元格出现时对整个文件读取解析 Plist / UTF-8 文本的阻塞检查，改为仅在点击打开或长按菜单时按头部字节快速探测；
       3. **大目录按需增量挂载与 `O(1)` 多选计数**：预存稳定路径标识 `id` 与格式化体积字符串，对超大目录启用按需分批渐进渲染（下滑自动无缝加载后续批次，搜索与全选仍覆盖完整目录），并将多选模式切换、全选/取消全选与已选计数优化为 `O(1)` 复杂度，彻底消除万级文件目录下的视图卡顿。
+26. **全面精简主界面与各模块分组脚注、移除技术术语堆砌（`v1.0.11`）**
+    - **主界面与核心功能页视觉降噪（感谢 [@undef1ned-dev0](https://github.com/undef1ned-dev0) 在 [#107](https://github.com/Kianuni/Erosion-CN/issues/107) 的反馈建议）**：
+      1. **移除长段底层原理脚注与内部键名副标题**：清理主页、功能修改、设置、MobileGestalt、锁屏配置、开屏去广告、容器缓存清理及扩展工具页中的冗长段落说明与底层符号术语，所有技术背景与注意事项统一收纳至各项右侧 `(i)` 说明弹窗或高级设置菜单中按需查看；
+      2. **去除常驻测试标签与无异常状态占位行**：移除各功能条目与标题上的 `[测试特性]` / `[测试]` 前缀；默认收起正常状态下的动态偏移绿灯行与永久防呆锁定的高危实验开关（异常冲突或开启「显示被隐藏的修改项」时自动显现；动态偏移校准报告移至「Gestalt 设置 → 查看本机动态偏移详情」），完整保留全部硬件防呆护栏与中英双语支持。
 
 ---
 
@@ -254,3 +258,7 @@
       1. **Cancellable Single-Pass POSIX `opendir`/`lstat` & Background Sort/Filter**: Replaced per-item `DateFormatter` allocations and main-thread sorting with cancellable `opendir`/`readdir` + `lstat` enumeration and off-main-thread sorting/filtering so Back navigation responds instantaneously even mid-scan;
       2. **Zero File-Body Disk I/O During Scrolling**: Removed synchronous full-file Plist/UTF-8 reads from `FileRow.onAppear`, replacing them with on-demand `128 B` / `4 KB` header prefix checks on tap or context-menu open;
       3. **Progressive Infinite-Scroll Mounting & `O(1)` Multi-Select**: Stored precomputed canonical item `id` and formatted byte strings, mounted large directories in progressive `400`-item pages (while keeping search and Select All scoped to the full directory), and reduced multi-select toggling and selection counts to `O(1)`.
+26. **Streamlined Main UI Footers & Removed Technical Jargon Clutter (`v1.0.11`)**
+    - **Decluttered Primary Views & Feature Lists (thanks to [@undef1ned-dev0](https://github.com/undef1ned-dev0) for the feedback in [#107](https://github.com/Kianuni/Erosion-CN/issues/107))**:
+      1. **Trimmed Verbose Section Footers & Internal Key Subtitles**: Removed multi-line technical essays and internal symbol/flag names across Home, Tweaks, Settings, MobileGestalt, Lock-Screen Config, Splash Ad Blocker, Cache Cleaner, and Diagnostics views, keeping detailed notes accessible on demand via each item's `(i)` info popup;
+      2. **Removed `[Beta]` Prefix Clutter & Redundant Healthy-State Rows**: Stripped repetitive `[Beta]` / `[测试特性]` row prefixes, hid healthy dynamic-offset status rows and permanently guarded high-risk experimental rows from the main list by default (auto-surfacing only on conflicts or when *Show Hidden Tweaks* is enabled, with full offset diagnostics moved to *Gestalt Settings → View Dynamic Cache Offsets*), while preserving 100% of safety guardrails and bilingual EN/ZH support.

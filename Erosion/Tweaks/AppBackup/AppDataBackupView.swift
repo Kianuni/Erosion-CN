@@ -450,8 +450,8 @@ struct AppDataBackupView: View {
                     HeaderLabel(L("应用与游戏存档列表 (\(filteredContainers.count))"), symbol: "gamecontroller.fill")
                 } footer: {
                     Text(apfsVaultText(
-                        "Tap \"APFS Stage\" for zero-space same-device app swap; tap \"Backup Save\" to archive Documents & Preferences as ZIP; tap \"Documents\" or \"Preferences\" to edit game saves or configs.",
-                        "点击“APFS 极速暂存”适合本机换签重装与微信/大应用搬家；点击“备份存档”将打包为 ZIP；点击“文档目录”或“偏好配置”可调用内置无损 Plist/文本编辑器修改存档数值或配置。"
+                        "Use \"APFS Stage\" for zero-space reinstall swaps, or \"Backup Save\" to export a ZIP archive.",
+                        "「APFS 极速暂存」适合本机换签重装无损保留数据；「备份存档」可打包导出为 ZIP。"
                     ))
                 }
             }

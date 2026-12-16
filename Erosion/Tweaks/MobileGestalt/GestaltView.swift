@@ -58,9 +58,9 @@ struct GestaltView: View {
                                 .font(.title3)
                                 .foregroundStyle(Color.accentColor)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("真机生效核验与动态槽位实时探针")
+                                Text(Bi("生效状态与键值探针", "Live Status & Key Inspector"))
                                     .font(.subheadline.weight(.semibold))
-                                Text("对比原厂备份、当前配置与 MGCopyAnswer 真机返回值（纯只读）")
+                                Text(Bi("对比当前配置与系统实时生效值", "Compare staged settings with live OS values"))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
@@ -73,9 +73,9 @@ struct GestaltView: View {
                             .font(.title3)
                             .foregroundStyle(dualVaultReady ? Color.green : Color.orange)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(dualVaultReady ? L("双重原厂安全备份已锁定") : L("本地原厂备份已就绪"))
+                            Text(Bi("原厂安全备份", "Factory Backup"))
                                 .font(.subheadline.weight(.semibold))
-                            Text(dualVaultReady ? L("沙盒备份 + 系统金库双冗余 · SHA-256 已校验（卸载重装不丢失）") : L("已启用 SHA-256 完整性校验与防零字节原位回滚"))
+                            Text(dualVaultReady ? Bi("已备份（卸载重装不丢失）", "Saved (persists across reinstalls)") : Bi("已保存在本地", "Saved locally"))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -166,15 +166,11 @@ struct GestaltView: View {
                                 L("启用 80% 充电上限"),
                                 subtitle: unsupportedPMU
                                     ? (chargeLimOn
-                                        ? (LocalizationManager.isEnglish
-                                            ? "⚠️ Unsupported PMU: causes Settings → Battery Health to spin infinitely. Turn off & reboot to fix"
-                                            : "⚠️ 旧机型电源芯片不支持此接口，会导致「电池健康」一直转圈，请关闭并重启恢复")
-                                        : (LocalizationManager.isEnglish
-                                            ? "Auto-locked: Requires iPhone 15+ PMU (enabling on older devices freezes Battery Health)"
-                                            : "已自动防呆锁定：需 iPhone 15+ 电源芯片（旧机型强开会导致「电池健康」无限转圈）"))
+                                        ? Bi("旧机型不支持，请关闭并重启恢复", "Unsupported on this model; turn off & reboot")
+                                        : Bi("需 iPhone 15 及更新机型", "Requires iPhone 15 or newer"))
                                     : "",
                                 infoType: unsupportedPMU ? .warning : .info,
-                                infoTitle: LocalizationManager.isEnglish ? "80% Charge Limit Hardware Notice" : "80% 充电上限硬件说明",
+                                infoTitle: Bi("80% 充电上限硬件说明", "80% Charge Limit Hardware Notice"),
                                 infoMessage: MGMsg.chargeLimitInfo,
                                 minVrs: 17.0,
                                 isOn: chargeLimBinding
@@ -199,7 +195,7 @@ struct GestaltView: View {
                     HeaderLabel(L("内部调试选项"), symbol: "ant")
                 } footer: {
                     if isAppleIntellHD() && !mgOverrideGates {
-                        Text("已自动锁定：Apple 内部安装模式与 Apple 智能互斥，开启会导致原生 AI 机型无法激活 Apple 智能。")
+                        Text(Bi("与 Apple 智能冲突，已自动锁定。", "Locked: conflicts with Apple Intelligence."))
                     }
                 }
                 
@@ -216,9 +212,10 @@ struct GestaltView: View {
                                 .foregroundStyle(.orange)
                                 .padding(.top, 2)
                             Text(
-                                LocalizationManager.isEnglish
-                                    ? "iOS 27.3 beta 1 Notice: On China (CH/A) devices, Photos Clean Up / Wand / Camera Siri are blocked locally by eligibilityd CN region policy and cannot be bypassed via MobileGestalt. iOS 27.2.1 is recommended."
-                                    : "iOS 27.3 beta 1 提示：国行 (CH/A) 设备上的照片「消除 / 魔棒」与相机 Siri 会被系统 eligibilityd CN 地区策略本地拦截（改 MobileGestalt 无法绕过），建议降回或停留在 iOS 27.2.1。"
+                                Bi(
+                                    "iOS 27.3 beta 1 国行照片消除与相机 Siri 受系统策略拦截，建议使用 iOS 27.2.1。",
+                                    "Photos Clean Up & Camera Siri are blocked on CH/A in iOS 27.3 beta 1; iOS 27.2.1 is recommended."
+                                )
                             )
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -233,7 +230,7 @@ struct GestaltView: View {
                             HStack(spacing: 10) {
                                 Picker("修改模式", selection: store.mgRegionUnlockModeBinding()) {
                                     Text("完整美版 LL + LL/A").tag(MGRegionUnlockMode.fullUS)
-                                    Text("仅改区域代码 LL（保留 CH/A 后缀与双卡兼容）").tag(MGRegionUnlockMode.regionCodeOnly)
+                                    Text(Bi("仅改区域 LL（保留国行双卡兼容）", "Region LL Only (Keep CH/A Dual SIM)")).tag(MGRegionUnlockMode.regionCodeOnly)
                                 }
                                 Button {
                                     Alertinator.shared.alert(title: L("地区修改模式说明"), body: MGMsg.regionModeInfo)
@@ -270,7 +267,7 @@ struct GestaltView: View {
                     if !isAppleIntellHD() || mgOverrideGates {
                         PlainToggle(
                             L("启用 Apple 智能开关"),
-                            subtitle: L("自动同步解锁相册“消除”与备忘录“手写体合成”"),
+                            subtitle: Bi("含照片消除与手写体合成", "Includes Clean Up & Smart Script"),
                             infoType: .info,
                             infoTitle: L("启用 Apple 智能说明"),
                             infoMessage: MGMsg.appleIntellInfo,
@@ -286,32 +283,26 @@ struct GestaltView: View {
                     if raveSupported() || mgOverrideGates {
                         let advNativeOn = isAdvAppleIntellHD()
                         let advConflictOn = store.isAdvAppleIntellConflictActive()
-                        if advNativeOn && !mgOverrideGates {
+                        let translatorBroken = store.isPersonalTranslatorAccidentallyDisabled()
+                        if advConflictOn || translatorBroken {
                             PlainToggle(
-                                L("解锁 iOS 27 进阶 AI 能力 [测试特性]"),
-                                subtitle: L("✅ 本机硬件已原生开启（无需额外修改，已锁定防误关）"),
-                                infoType: .info,
-                                infoTitle: L("iOS 27 进阶 AI 能力说明"),
-                                infoMessage: MGMsg.advAppleIntell,
-                                isOn: .constant(true)
-                            )
-                            .disabled(true)
-                        } else {
-                            PlainToggle(
-                                L("解锁 iOS 27 进阶 AI 能力 [测试特性]"),
-                                subtitle: store.isPersonalTranslatorAccidentallyDisabled()
-                                    ? L("⚠️ 检测到个人实时翻译槽位 (#266) 被旧版误关（会导致相册消除/扩图与相机 Siri 瞬间报错），请关闭此项或点顶部一键修复")
-                                    : (advConflictOn
-                                        ? L("⚠️ 检测到已开启非原生实验槽位（会导致照片“高质量”消除报错），请直接关闭并应用恢复")
-                                        : (isNativePersonalTranslatorHD()
-                                            ? L("✅ 本机已原生开启个人实时翻译；实验性音频智能槽位已锁定关闭（强开会导致照片高质量消除报错）")
-                                            : L("已由防呆护栏自动锁定：iPhone/iPad 强开会导致照片“高质量”消除报错"))),
+                                Bi("iOS 27 进阶 AI 实验项", "iOS 27 Advanced AI Flags"),
+                                subtitle: Bi("检测到冲突配置，请关闭恢复照片消除", "Conflicting flag active; turn off to fix Clean Up"),
                                 infoType: .warning,
                                 infoTitle: L("iOS 27 进阶 AI 防呆锁定说明"),
                                 infoMessage: MGMsg.advAppleIntell,
                                 isOn: store.mgSafeAdvAppleIntellGuardrailBinding()
                             )
-                            .disabled(!advConflictOn)
+                        } else if mgOverrideGates {
+                            PlainToggle(
+                                Bi("iOS 27 进阶 AI 实验项", "iOS 27 Advanced AI Flags"),
+                                subtitle: advNativeOn ? Bi("本机原生支持", "Supported natively") : Bi("已禁用（开启会导致照片消除报错）", "Disabled (breaks Photos Clean Up)"),
+                                infoType: .info,
+                                infoTitle: L("iOS 27 进阶 AI 能力说明"),
+                                infoMessage: MGMsg.advAppleIntell,
+                                isOn: .constant(advNativeOn)
+                            )
+                            .disabled(true)
                         }
                     }
                     if !isAppleIntellHD() || mgOverrideGates {
@@ -357,46 +348,31 @@ struct GestaltView: View {
                         }
                     }
                 } header: {
-                    HeaderLabel(L("地区与功能准入 (Eligibility)"), symbol: "flag")
-                } footer: {
-                    Text("注：原生支持 Apple 智能的机型默认隐藏旧机型专用的“Apple 智能总开关”与“机型伪装”（国行机型仅需开启“解除地区限制”与下方“green-tea 底层限制”即可激活）；“解锁 iOS 27 进阶 AI 能力”将根据当前机型与固件版本实时展示开关或原生状态。")
+                    HeaderLabel(Bi("地区与 Apple 智能", "Region & Apple Intelligence"), symbol: "flag")
                 }
 
                 Section {
                     let greenTeaReady = store.canModifyGreenTeaCache()
                     let wapiReady = store.canModifyWapiCache()
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) {
-                            Image(systemName: greenTeaReady ? "checkmark.seal.fill" : "xmark.octagon.fill")
-                                .foregroundStyle(greenTeaReady ? Color.green : Color.red)
-                            Text(greenTeaReady ? L("已精确匹配本机缓存布局") : L("动态解析未通过（已拒绝修改）"))
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(greenTeaReady ? Color.primary : Color.red)
-                            Spacer()
-                            Button {
-                                let report = MGCacheDataCoordinator.shared.diagnosticReport(for: store.mgCurrentDict)
-                                Alertinator.shared.alert(title: L("本机 CacheData 动态解析详情"), body: report)
-                            } label: {
-                                HStack(spacing: 3) {
-                                    Text("查看偏移")
-                                        .font(.caption)
-                                    Image(systemName: "info.circle")
-                                }
+                    if let failReason = store.cacheResolutionFailureReason() {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "xmark.octagon.fill")
+                                    .foregroundStyle(Color.red)
+                                Text(Bi("当前固件未匹配动态偏移", "Cache Offset Unavailable"))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(Color.red)
                             }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(Color.accentColor)
-                        }
-                        if let failReason = store.cacheResolutionFailureReason() {
                             Text(failReason)
                                 .font(.caption)
                                 .foregroundStyle(Color.red)
                         }
+                        .padding(.vertical, 2)
                     }
-                    .padding(.vertical, 2)
 
                     PlainToggle(
                         L("解除国行底层限制（eSIM / FaceTime 音频）"),
-                        subtitle: L("注：iOS 26/27 下解除 green-tea 同样会隐藏国行单应用“不允许联网”菜单"),
+                        subtitle: Bi("同时隐藏单应用禁网选项", "Also hides per-app WLAN disable option"),
                         infoType: .info,
                         infoTitle: L("解除国行底层限制说明"),
                         infoMessage: MGMsg.chinaCacheUnlock,
@@ -406,81 +382,59 @@ struct GestaltView: View {
 
                     PlainToggle(
                         L("将“无线局域网”显示为“Wi-Fi”"),
-                        subtitle: L("⚠️ 开启后会隐藏 WAPI 开关与国行单应用“不允许联网”功能"),
-                        infoType: .warning,
+                        subtitle: Bi("同时隐藏 WAPI 与单应用禁网选项", "Also hides WAPI & per-app WLAN option"),
+                        infoType: .info,
                         infoTitle: L("无线局域网改 Wi-Fi 重要提示"),
                         infoMessage: MGMsg.wapiToWifi,
                         isOn: store.mgWapiWifiBinding()
                     )
                     .disabled(!wapiReady)
                 } header: {
-                    HeaderLabel(L("国行底层缓存限制 (CacheData 动态解析)"), symbol: "antenna.radiowaves.left.and.right")
+                    HeaderLabel(Bi("国行网络与通信", "Mainland Network & SIM"), symbol: "antenna.radiowaves.left.and.right")
                 } footer: {
-                    Text("运行时从本机内存中的 libMobileGestalt.dylib 实时解析偏移并严格核对 CacheUUID、长度与有效位；解析失败时严禁修改任何字节。注意：在 iOS 26/27 中，解除 green-tea 或将“无线局域网”改为“Wi-Fi”均会切换为国际版“蜂窝数据”开关逻辑（隐藏单应用“不允许联网”）。应用本组开关后请手动重启手机生效。")
+                    Text(Bi("修改本组开关后需重启手机生效。", "Restart device after applying changes in this section."))
                 }
 
                 Section {
                     featureSlotRow(
-                        title: L("相册与相机“混音 (Audio Mix)”"),
-                        subtitle: L("视频编辑支持标准 / 语音突显 / 录音棚 / 电影效果四档人声混音"),
+                        title: Bi("相册与相机混音 (Audio Mix)", "Camera & Photos Audio Mix"),
+                        subtitle: Bi("视频编辑四档人声混音", "Four-mode voice mix in video editing"),
                         infoTitle: L("混音 (Audio Mix) 说明"),
                         infoMessage: MGMsg.audioMixInfo,
                         keys: [MGKey.audioMix]
                     )
                     featureSlotRow(
                         title: L("FaceTime 空间音频"),
-                        subtitle: L("解锁 FaceTime 通话 3D 空间声场渲染（纯软件渲染，兼容旧机型且不影响语音备忘录）"),
+                        subtitle: "",
                         infoTitle: L("FaceTime 空间音频说明"),
                         infoMessage: MGMsg.spatialFaceTimeInfo,
                         keys: [MGKey.spatialFaceTimeAudio]
                     )
                     spatialAudioRecSlotRow()
                     featureSlotRow(
-                        title: L("按下快门瞬间抓拍 (Responsive Shutter)"),
-                        subtitle: L("降低相机按下快门至成像管线的触发延迟，实现零延迟抓拍"),
+                        title: Bi("快门零延迟抓拍", "Responsive Shutter"),
+                        subtitle: "",
                         infoTitle: L("按下快门瞬间抓拍说明"),
                         infoMessage: MGMsg.responsiveShutterInfo,
                         keys: [MGKey.responsiveShutter]
                     )
                     featureSlotRow(
-                        title: L("健康“高血压趋势评估与通知模式”"),
-                        subtitle: L("开启健康 App 血压偏高趋势分析、风险评估与测量记录向导"),
+                        title: Bi("健康高血压趋势通知", "Hypertension Notifications"),
+                        subtitle: "",
                         infoTitle: L("高血压趋势评估说明"),
                         infoMessage: MGMsg.hypertensionInfo,
                         keys: [MGKey.hypertensionNotif]
                     )
                 } header: {
-                    HeaderLabel(L("影像与健康进阶能力 (CacheData 硬件槽位)"), symbol: "waveform.badge.mic")
+                    HeaderLabel(Bi("影像与健康", "Camera, Audio & Health"), symbol: "waveform.badge.mic")
                 } footer: {
-                    Text("本组能力由设备树 (IODeviceTree) 映射至二进制 CacheData 布尔槽位，必须通过动态槽位偏移直接写入 CacheData 才能绕过系统 _MGCacheSetValueForKey 有效性短路检查。本机已原生开启的硬件能力会自动锁定以防误关降级；应用后请手动重启手机生效。")
+                    Text(Bi("修改本组开关后需重启手机生效。", "Restart device after applying changes in this section."))
                 }
 
                 Section {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "flask.fill")
-                            .foregroundStyle(Color.orange)
-                            .padding(.top, 2)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("测试特性专区（Experimental · CacheData 动态槽位）")
-                                .font(.subheadline.weight(.semibold))
-                            Text("以下能力全部通过本机 libMobileGestalt.dylib 实时解析二进制布尔槽位偏移并执行零白苹果写前校验。受各机型物理传感器与 eligibilityd 策略差异影响，实际表现可能因设备而异，修改后请重启设备测试。")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Button {
-                            Alertinator.shared.alert(title: L("测试特性说明"), body: MGMsg.expNotice)
-                        } label: {
-                            Image(systemName: "info.circle")
-                                .foregroundStyle(Color.orange)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .padding(.vertical, 2)
-
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 日版/韩版真·相机快门静音"),
-                        subtitle: L("组合修改 3 个真实 CacheData 快门音豁免槽位，无需改美版即可尝试静音快门"),
+                        title: Bi("日版 / 韩版相机快门静音", "JP / KR Camera Shutter Mute"),
+                        subtitle: "",
                         infoTitle: L("日韩版相机快门静音（测试特性）"),
                         infoMessage: MGMsg.expShutterMuteInfo,
                         rules: [
@@ -491,16 +445,16 @@ struct GestaltView: View {
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 高低功耗双麦并发拾音 (录音棚叠录底座)"),
-                        subtitle: L("解锁语音备忘录伴奏叠录与多轨人声分离所需的双麦并发硬件标记"),
+                        title: Bi("语音备忘录双麦叠录", "Voice Memos Layered Recording"),
+                        subtitle: "",
                         infoTitle: L("高低功耗双麦并发（测试特性）"),
                         infoMessage: MGMsg.expStudioMicsInfo,
                         rules: [MGSlotRule(key: MGKey.concurrentHPLPMics, targetValue: true)]
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 相册局部光影重绘与新一代色调映射"),
-                        subtitle: L("开启 PhotosLocalLight + ToneMapping + HDR 深度延迟渲染管线"),
+                        title: Bi("相册新一代色调映射与光效", "Next-Gen Photo Tone Mapping"),
+                        subtitle: "",
                         infoTitle: L("相册光影与色调映射增强（测试特性）"),
                         infoMessage: MGMsg.expPhotoToneInfo,
                         rules: [
@@ -511,8 +465,8 @@ struct GestaltView: View {
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 超取景框捕获与 P3 广色域立体声视频"),
-                        subtitle: L("同步开启 SpatialOverCapture、立体声视频拾音与 P3 广色域录制"),
+                        title: Bi("相机超取景框与广色域立体声", "Spatial Over-Capture & Stereo Video"),
+                        subtitle: "",
                         infoTitle: L("空间超取景与立体声视频（测试特性）"),
                         infoMessage: MGMsg.expSpatialStereoInfo,
                         rules: [
@@ -523,8 +477,8 @@ struct GestaltView: View {
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 相机控制电容滑动变焦与触觉阻尼完整面板"),
-                        subtitle: L("补齐电容触敏相机控制、物理档位阻尼与微幅触觉反馈 4 项槽位"),
+                        title: Bi("相机控制滑动变焦面板", "Camera Control Slide & Haptics UI"),
+                        subtitle: "",
                         infoTitle: L("相机控制完整交互包（测试特性）"),
                         infoMessage: MGMsg.expCamControlInfo,
                         rules: [
@@ -540,16 +494,14 @@ struct GestaltView: View {
                         MGSlotRule(key: MGKey.legacyDynamicEndOfCharge, targetValue: true, required: false)
                     ]
                     let legacyBatteryExtendedInfo = MGMsg.expLegacyBatteryInfo + (LocalizationManager.isEnglish
-                        ? "\n\nNote: iPhone 15 series and newer models (and modern M2/M4+ iPads) natively show Battery Cycle Count, Manufacture Date, and First Use Date in Settings → Battery → Battery Health since iOS 17.4+, so this legacy-hardware flag is unnecessary on those devices."
-                        : "\n\n提示：iPhone 15 全系列及更新机型（以及新款 M2/M4+ iPad）自 iOS 17.4 起已在系统「设置 → 电池 → 电池健康」原生内置循环计数与生产日期，无需开启此旧机型实验开关。")
+                        ? "\n\nNote: iPhone 15+ and modern iPads natively show Battery Cycle Count and Manufacture Date in Settings → Battery → Battery Health."
+                        : "\n\n提示：iPhone 15 及更新机型（以及新款 iPad）已在系统「设置 → 电池 → 电池健康」原生内置循环次数与生产日期。")
                     if isNativeBatteryCycleInfoHD() && !mgOverrideGates {
                         let legacyBatteryBinding = store.mgSlotRulesBinding(legacyBatteryRules)
                         if legacyBatteryBinding.wrappedValue {
                             PlainToggle(
-                                L("[测试特性] 旧机型显示电池循环次数与生产日期"),
-                                subtitle: LocalizationManager.isEnglish
-                                    ? "⚠️ Native on your device (Settings → Battery → Battery Health); turn off this legacy flag and tap Apply"
-                                    : "⚠️ 当前机型系统「电池健康」已原生内置循环与日期显示，建议关闭此旧机型开关并应用",
+                                Bi("旧机型显示电池循环与生产日期", "Battery Cycle & Manufacture Date"),
+                                subtitle: Bi("本机系统已原生内置，建议关闭", "Built-in natively on this model; turn off"),
                                 infoType: .info,
                                 infoTitle: L("旧机型电池健康详情（测试特性）"),
                                 infoMessage: legacyBatteryExtendedInfo,
@@ -557,10 +509,8 @@ struct GestaltView: View {
                             )
                         } else {
                             PlainToggle(
-                                L("[测试特性] 旧机型显示电池循环次数与生产日期"),
-                                subtitle: LocalizationManager.isEnglish
-                                    ? "✅ Native on iPhone 15+ / modern iPad (Settings → Battery → Battery Health); no tweak needed (locked)"
-                                    : "✅ 当前机型（iPhone 15 系列及更新机型 / 新款 iPad）系统「设置 → 电池」已原生内置，无需开启（已自动锁定）",
+                                Bi("旧机型显示电池循环与生产日期", "Battery Cycle & Manufacture Date"),
+                                subtitle: Bi("本机原生支持", "Supported natively"),
                                 infoType: .info,
                                 infoTitle: L("旧机型电池健康详情（测试特性）"),
                                 infoMessage: legacyBatteryExtendedInfo,
@@ -570,8 +520,8 @@ struct GestaltView: View {
                         }
                     } else {
                         experimentalSlotRuleRow(
-                            title: L("[测试特性] 旧机型显示电池循环次数与生产日期"),
-                            subtitle: L("在旧款机型“关于本机 / 电池健康”中展示循环计数与首次使用日期"),
+                            title: Bi("旧机型显示电池循环与生产日期", "Battery Cycle & Manufacture Date"),
+                            subtitle: "",
                             infoTitle: L("旧机型电池健康详情（测试特性）"),
                             infoMessage: legacyBatteryExtendedInfo,
                             rules: legacyBatteryRules
@@ -579,8 +529,8 @@ struct GestaltView: View {
                     }
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 户外高亮全天候显示与翻页帧缓冲"),
-                        subtitle: L("解锁 HighLuminanceAOD 与低功耗 Flipbook 息屏显示管线（非 LTPO 屏耗电较高）"),
+                        title: Bi("户外高亮息屏显示", "High-Brightness Outdoor AOD"),
+                        subtitle: Bi("非高刷屏耗电较高", "Higher battery drain on 60Hz displays"),
                         infoTitle: L("户外高亮 AOD（测试特性）"),
                         infoMessage: MGMsg.expHighLumAODInfo,
                         rules: [
@@ -590,24 +540,24 @@ struct GestaltView: View {
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] CarPlay Ultra (新一代多屏全液晶车载)"),
-                        subtitle: L("启用新一代多仪表盘接管 CarPlay 2.0 车载协议栈标记"),
+                        title: Bi("CarPlay Ultra 车载界面", "CarPlay Ultra"),
+                        subtitle: "",
                         infoTitle: L("CarPlay Ultra（测试特性）"),
                         infoMessage: MGMsg.expCarPlay2Info,
                         rules: [MGSlotRule(key: MGKey.carPlay2, targetValue: true)]
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 120Hz 触控采样事件投递管线"),
-                        subtitle: L("开启 TouchDelivery120Hz 触控上报（注：60Hz 屏幕无法突破物理显示刷新率）"),
+                        title: Bi("120Hz 触控采样上报", "120Hz Touch Sampling"),
+                        subtitle: Bi("不改变 60Hz 屏幕显示刷新率", "Does not change 60Hz display refresh rate"),
                         infoTitle: L("120Hz 触控采样投递（测试特性）"),
                         infoMessage: MGMsg.expTouch120Info,
                         rules: [MGSlotRule(key: MGKey.touchDelivery120Hz, targetValue: true)]
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] AirPods 临床听力均衡与低功耗助听器模式"),
-                        subtitle: L("开启 hearingaid 均衡、低功耗音频与降功耗 3 个连续硬件槽位"),
+                        title: Bi("AirPods 听力辅助与助听模式", "AirPods Hearing Aid & EQ"),
+                        subtitle: "",
                         infoTitle: L("临床听力与助听器模式（测试特性）"),
                         infoMessage: MGMsg.expHearingAidInfo,
                         rules: [
@@ -618,24 +568,24 @@ struct GestaltView: View {
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 睡眠呼吸暂停风险趋势检测"),
-                        subtitle: L("开启“健康 -> 呼吸紊乱”睡眠呼吸暂停评估页面支持"),
+                        title: Bi("睡眠呼吸暂停风险检测", "Sleep Apnea Notifications"),
+                        subtitle: "",
                         infoTitle: L("睡眠呼吸暂停检测（测试特性）"),
                         infoMessage: MGMsg.expSleepApneaInfo,
                         rules: [MGSlotRule(key: MGKey.breathingDisturbances, targetValue: true)]
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 解除美版血氧软件专利限制"),
-                        subtitle: L("将 USLegallyCompliantBloodOxygen 设为 false（国行机型原生未受限无需开启）"),
+                        title: Bi("解除美版血氧功能限制", "Unlock US Blood Oxygen"),
+                        subtitle: Bi("仅美版受限机型需要开启", "Only needed on US-restricted models"),
                         infoTitle: L("解除美版血氧限制（测试特性）"),
                         infoMessage: MGMsg.expUSBloodOxygenInfo,
                         rules: [MGSlotRule(key: MGKey.usBloodOxygen, targetValue: false)]
                     )
 
                     experimentalSlotRuleRow(
-                        title: L("[测试特性] 户外极限运动模式与日光照射时长监测"),
-                        subtitle: L("同步解锁 WorkoutUltraMode 与环境日光照射统计槽位"),
+                        title: Bi("户外极限运动与日光时长统计", "Workout Ultra & Daylight Tracking"),
+                        subtitle: "",
                         infoTitle: L("极限运动与日光监测（测试特性）"),
                         infoMessage: MGMsg.expWorkoutUltraInfo,
                         rules: [
@@ -644,21 +594,23 @@ struct GestaltView: View {
                         ]
                     )
 
-                    PlainToggle(
-                        L("[测试特性] 端侧 Siri Hub 路由与指令模型动态剪枝"),
-                        subtitle: store.isSiriHubConflictActive()
-                            ? L("⚠️ 检测到已开启（会卡死“正在添加 Siri 支持内容”），请直接关闭并重启恢复")
-                            : L("已由防呆护栏自动锁定：SiriHub 属家居中枢专属路由，iPhone/iPad 开启会卡死 Siri"),
-                        infoType: .warning,
-                        infoTitle: L("端侧 Siri Hub 防呆锁定说明"),
-                        infoMessage: MGMsg.expSiriHubInfo,
-                        isOn: store.mgSafeSiriHubGuardrailBinding()
-                    )
-                    .disabled(!store.isSiriHubConflictActive())
+                    if store.isSiriHubConflictActive() || mgOverrideGates {
+                        PlainToggle(
+                            Bi("Siri 家居中枢路由", "Siri Home Hub Routing"),
+                            subtitle: store.isSiriHubConflictActive()
+                                ? Bi("会导致 Siri 卡死，请关闭并重启", "Freezes Siri on iPhone/iPad; turn off & reboot")
+                                : Bi("已禁用（仅家居中枢适用）", "Disabled (Home Hub only)"),
+                            infoType: .warning,
+                            infoTitle: L("端侧 Siri Hub 防呆锁定说明"),
+                            infoMessage: MGMsg.expSiriHubInfo,
+                            isOn: store.mgSafeSiriHubGuardrailBinding()
+                        )
+                        .disabled(!store.isSiriHubConflictActive())
+                    }
                 } header: {
-                    HeaderLabel(L("实验性底层特性挖掘（测试特性）"), symbol: "flask")
+                    HeaderLabel(Bi("实验特性", "Experimental"), symbol: "flask")
                 } footer: {
-                    Text("所有标记 [测试特性] 的开关均严格运行在已校验的 8 字节布尔 CacheData 槽位内（零白苹果风险），但实际功能效果取决于本机协处理器与系统版本；修改后需手动重启手机生效。")
+                    Text(Bi("效果因机型与系统版本而异，点击右侧图标可查看详情，修改后需重启生效。", "Results vary by device; tap the info icon for details and restart to apply."))
                 }
                 
                 Section {
@@ -688,8 +640,14 @@ struct GestaltView: View {
                     Section {
                         PlainToggle(L("启用台前调度 (Stage Manager)"), isOn: store.mgKeyBinding([MGKey.stageMgr]))
                         if !machineName().contains("iPad") {
-                            PlainToggle(L("启用 iPadOS 界面与分屏（已由防白苹果护栏永久禁用）"), infoType: .warning, infoMessage: MGMsg.ipadOS, isOn: store.mgTrollPadBinding())
-                                .disabled(!store.mgTrollPadBinding().wrappedValue)
+                            PlainToggle(
+                                Bi("启用 iPadOS 界面模式", "iPadOS UI Mode"),
+                                subtitle: Bi("已禁用（iOS 26+ 开启会导致重启死循环）", "Disabled (causes bootloop on iOS 26+)"),
+                                infoType: .warning,
+                                infoMessage: MGMsg.ipadOS,
+                                isOn: store.mgTrollPadBinding()
+                            )
+                            .disabled(!store.mgTrollPadBinding().wrappedValue)
                         }
                     } header: {
                         HeaderLabel(L("iPadOS 多任务特性"), symbol: "ipad")
@@ -758,6 +716,10 @@ struct GestaltView: View {
                                             presentShareSheet(with: MGURL.preApplyGestaltURL)
                                         }
                                     }
+                                    Button(Bi("查看本机动态偏移详情", "View Dynamic Cache Offsets")) {
+                                        let report = MGCacheDataCoordinator.shared.diagnosticReport(for: store.mgCurrentDict)
+                                        Alertinator.shared.alert(title: Bi("本机动态偏移校准", "Dynamic Cache Offsets"), body: report)
+                                    }
                                     Button("重新生成原始备份", role: .destructive) {
                                         Alertinator.shared.alert(title: L("警告！"), body: MGMsg.mgResetSavWarn, actionLabel: L("确认覆盖"), action: {
                                             try? fm.removeItem(at: MGURL.savedGestaltURL)
@@ -790,7 +752,7 @@ struct GestaltView: View {
                                             .foregroundStyle(dualVaultReady ? Color.green : .secondary)
                                     }
                                 } footer: {
-                                    Text("防白苹果安全协议已永久锁定无零字节窗口原位覆盖（pwrite + F_FULLFSYNC）与系统级安全金库双备份冗余，即使侧载掉签卸载重装应用也不会丢失原厂初始备份。")
+                                    Text(Bi("原厂初始备份已启用系统级双冗余保护，应用掉签或卸载重装不会丢失。", "Original factory backup is protected across app reinstalls via dual-vault storage."))
                                 }
                             }
                             .navigationTitle("Gestalt 设置")
@@ -985,8 +947,8 @@ struct GestaltView: View {
 
         if isNativeOn && !mgOverrideGates {
             PlainToggle(
-                L("空间音频录制（相机 / 语音备忘录录音室）"),
-                subtitle: L("✅ 本机四麦克风阵列硬件已原生开启（无需额外修改，已锁定防误关）"),
+                Bi("空间音频录制", "Spatial Audio Recording"),
+                subtitle: Bi("本机原生支持", "Supported natively"),
                 infoType: .info,
                 infoTitle: L("空间音频录制说明"),
                 infoMessage: MGMsg.spatialAudioRecInfo,
@@ -995,10 +957,10 @@ struct GestaltView: View {
             .disabled(true)
         } else if !isSpatialAudioRecHD() && !mgOverrideGates {
             PlainToggle(
-                L("空间音频录制（相机 / 语音备忘录录音室）"),
+                Bi("空间音频录制", "Spatial Audio Recording"),
                 subtitle: currentlyOn
-                    ? L("⚠️ 非四麦克风机型开启会导致语音备忘录出现无效“录音室”选项并点录音即停，请直接关闭并应用恢复")
-                    : L("已由防呆护栏自动锁定：需 iPhone 16 系列起的四麦克风硬件（三麦克风旧机型强开会导致语音备忘录“录音室”无法录音）"),
+                    ? Bi("旧机型不支持，请关闭并应用恢复", "Unsupported on <4-mic models; turn off")
+                    : Bi("需 iPhone 16 及更新机型", "Requires iPhone 16 or newer"),
                 infoType: .warning,
                 infoTitle: L("空间音频录制硬件防呆说明"),
                 infoMessage: MGMsg.spatialAudioRecInfo,
@@ -1007,8 +969,8 @@ struct GestaltView: View {
             .disabled(!canModify || !currentlyOn)
         } else {
             PlainToggle(
-                L("空间音频录制（相机 / 语音备忘录录音室）"),
-                subtitle: canModify ? L("解锁相机视频 3D 空间音频拾音与语音备忘录“录音室”模式（需四麦克风硬件）") : L("当前系统版本未包含或无法解析此二进制槽位"),
+                Bi("空间音频录制", "Spatial Audio Recording"),
+                subtitle: canModify ? Bi("相机与语音备忘录录音室模式", "Camera & Voice Memos Studio mode") : Bi("当前系统不支持", "Unavailable on this OS"),
                 infoType: .info,
                 infoTitle: L("空间音频录制说明"),
                 infoMessage: MGMsg.spatialAudioRecInfo,
@@ -1031,7 +993,7 @@ struct GestaltView: View {
         if isNativeOn && !mgOverrideGates {
             PlainToggle(
                 title,
-                subtitle: L("✅ 本机硬件已原生开启（无需额外修改，已锁定防误关）"),
+                subtitle: Bi("本机原生支持", "Supported natively"),
                 infoType: .info,
                 infoTitle: infoTitle,
                 infoMessage: infoMessage,
@@ -1041,7 +1003,7 @@ struct GestaltView: View {
         } else {
             PlainToggle(
                 title,
-                subtitle: canModify ? subtitle : L("当前系统版本未包含或无法解析此二进制槽位"),
+                subtitle: canModify ? subtitle : Bi("当前系统不支持", "Unavailable on this OS"),
                 infoType: .info,
                 infoTitle: infoTitle,
                 infoMessage: infoMessage,
@@ -1064,7 +1026,7 @@ struct GestaltView: View {
         if isNativeSatisfied && !mgOverrideGates {
             PlainToggle(
                 title,
-                subtitle: L("✅ 本机原厂默认已满足目标状态（无需额外修改，已锁定防误改）"),
+                subtitle: Bi("本机默认已启用", "Enabled by default"),
                 infoType: .info,
                 infoTitle: infoTitle,
                 infoMessage: infoMessage,
@@ -1074,7 +1036,7 @@ struct GestaltView: View {
         } else {
             PlainToggle(
                 title,
-                subtitle: canModify ? subtitle : L("当前系统版本未包含或无法解析此实验性二进制槽位"),
+                subtitle: canModify ? subtitle : Bi("当前系统不支持", "Unavailable on this OS"),
                 infoType: .info,
                 infoTitle: infoTitle,
                 infoMessage: infoMessage,

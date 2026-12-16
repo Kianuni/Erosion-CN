@@ -67,17 +67,17 @@ struct AppleIntelligenceCheckupCard: View {
 
         var gateDetail: String
         if intInstallConflict {
-            gateDetail = L("⚠️ 检测到已开启 InternalInstall 内部模式（与 AI 互斥）")
+            gateDetail = Bi("已开启内部调试模式（与 AI 互斥）", "Internal mode enabled (conflicts with AI)")
         } else if siriHubConflict {
-            gateDetail = L("⚠️ 检测到已开启 SiriHub 路由（会卡死“正在添加 Siri 支持内容”，可一键修复）")
+            gateDetail = Bi("已开启 Siri 中枢路由（可一键修复）", "Siri Hub enabled (tap Fix below)")
         } else if store.isPersonalTranslatorAccidentallyDisabled() {
-            gateDetail = L("⚠️ 检测到个人实时翻译槽位 (#266) 被旧版误关（会导致相册消除/扩图与相机 Siri 瞬间报错，可一键修复）")
+            gateDetail = Bi("翻译配置异常（会导致照片消除报错，可一键修复）", "Translator flag disabled (breaks Clean Up; tap Fix)")
         } else if advAIConflict {
-            gateDetail = L("⚠️ 检测到已开启进阶 AI 实验槽位（会导致照片“高质量”消除报错，可一键修复）")
+            gateDetail = Bi("进阶实验项冲突（会导致照片消除报错，可一键修复）", "Conflicting experimental flag (tap Fix)")
         } else if !greenTeaCleared {
-            gateDetail = L("国行 green-tea 限制槽位未解除（建议开启下方底层解除）")
+            gateDetail = Bi("待开启下方“解除国行底层限制”", "Enable Mainland Network Unlock below")
         } else {
-            gateDetail = L("green-tea=false · 无内部调试、SiriHub 与消除冲突")
+            gateDetail = Bi("正常无冲突", "Ready, no conflicts")
         }
 
         // 4. Hardware AI Eligibility & Sub-capabilities
@@ -87,16 +87,13 @@ struct AppleIntelligenceCheckupCard: View {
         let aiReady = stagedAI
         let liveAI = mgQueryLiveBool(forKey: MGKey.appIntell) ?? nativeAI
 
-        let hwProd = originalHardwareProductType()
         let aiDetail: String
-        if nativeAdvAI {
-            aiDetail = L("本机 (\(hwProd)) 原生支持全部 AI 与 iOS 27 进阶能力")
-        } else if nativeAI {
-            aiDetail = L("本机 (\(hwProd)) 硬件原生支持 Apple 智能（含照片消除、通话录音与转写）")
+        if nativeAdvAI || nativeAI {
+            aiDetail = Bi("本机硬件原生支持", "Supported natively by hardware")
         } else {
             aiDetail = stagedAI
-                ? L("已开启旧机型 AI 总开关与消除/手写子能力（需配合机型伪装）")
-                : L("旧机型未开启 AI 开关（需开启并配合机型伪装）")
+                ? Bi("已开启旧机型支持（需配合机型伪装）", "Enabled (pair with model spoof)")
+                : Bi("需开启 AI 开关并配合机型伪装", "Enable AI toggle & model spoof")
         }
 
         let regCodeDisplay = stagedRegCode.isEmpty ? L("未设置") : stagedRegCode
@@ -109,28 +106,28 @@ struct AppleIntelligenceCheckupCard: View {
         return [
             FactorItem(
                 id: "region",
-                title: isLLOnlyMode ? L("1. 区域代码标识 (仅 LL 兼容模式)") : L("1. 销售地区标识 (LL / LL/A)"),
-                detail: L("配置：\(regCodeDisplay) / \(sysconfigDisplay) · 真机实时：\(liveRegionDisplay)"),
+                title: isLLOnlyMode ? Bi("区域代码（仅 LL 兼容模式）", "Region Code (LL Only)") : Bi("地区标识（LL / LL/A）", "Region (LL / LL/A)"),
+                detail: Bi("配置：\(regCodeDisplay) / \(sysconfigDisplay) · 当前：\(liveRegionDisplay)", "Staged: \(regCodeDisplay) / \(sysconfigDisplay) · Live: \(liveRegionDisplay)"),
                 isReady: regionReady,
                 isLiveActive: regionLiveOK
             ),
             FactorItem(
                 id: "regmodel",
-                title: isLLOnlyMode ? L("2. 监管型号（保留原厂 \(keptRegModelDisplay)）") : L("2. 美版监管型号 (\(usTarget))"),
-                detail: L("配置：\(stagedRegModelDisplay) · 真机实时：\(liveRegModelDisplay)"),
+                title: isLLOnlyMode ? Bi("监管型号（保留 \(keptRegModelDisplay)）", "Model (Kept \(keptRegModelDisplay))") : Bi("美版监管型号（\(usTarget)）", "US Model (\(usTarget))"),
+                detail: Bi("配置：\(stagedRegModelDisplay) · 当前：\(liveRegModelDisplay)", "Staged: \(stagedRegModelDisplay) · Live: \(liveRegModelDisplay)"),
                 isReady: regModelReady,
                 isLiveActive: regModelLiveOK
             ),
             FactorItem(
                 id: "gate",
-                title: L("3. 国行门控与互斥锁检查"),
+                title: Bi("国行限制与冲突检查", "Mainland Gate & Conflicts"),
                 detail: gateDetail,
                 isReady: gateReady,
                 isLiveActive: gateLiveOK
             ),
             FactorItem(
                 id: "ai",
-                title: L("4. 端侧 AI 准入与子能力"),
+                title: Bi("硬件支持状态", "Hardware Support"),
                 detail: aiDetail,
                 isReady: aiReady,
                 isLiveActive: liveAI
@@ -149,10 +146,10 @@ struct AppleIntelligenceCheckupCard: View {
                 Image(systemName: allReady ? "sparkles" : "wand.and.stars")
                     .foregroundStyle(allReady ? Color.green : Color.orange)
                     .font(.subheadline.weight(.semibold))
-                Text("Apple 智能激活四要素体检")
+                Text(Bi("Apple 智能激活检查", "Apple Intelligence Check"))
                     .font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(allLive ? L("真机已生效") : (allReady ? L("已配齐 · 待应用重启") : L("已配齐 \(readyCount)/\(items.count)")))
+                Text(allLive ? Bi("已生效", "Active") : (allReady ? Bi("待应用重启", "Apply & Reboot") : Bi("\(readyCount)/\(items.count) 就绪", "\(readyCount)/\(items.count) Ready")))
                     .font(.caption2.weight(.semibold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -219,11 +216,11 @@ struct AppleIntelligenceCheckupCard: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    Alertinator.shared.alert(title: L("普通话来电询问共存指南（测试特性）"), body: MGMsg.callScreeningGuide)
+                    Alertinator.shared.alert(title: Bi("普通话来电询问共存指南", "Call Screening Coexistence Guide"), body: MGMsg.callScreeningGuide)
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "phone.badge.waveform.fill")
-                        Text("来电询问共存指南 [测试]")
+                        Text(Bi("来电询问共存指南", "Call Screening Guide"))
                     }
                     .font(.caption.weight(.medium))
                     .padding(.horizontal, 10)

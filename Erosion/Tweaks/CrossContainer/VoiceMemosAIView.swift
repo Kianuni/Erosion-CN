@@ -84,7 +84,7 @@ struct VoiceMemosAIView: View {
                     .disabled(isZipping)
                 }
             } header: {
-                HeaderLabel(L("[测试特性] 语音备忘录与通话录音概览"), symbol: "waveform")
+                HeaderLabel(Bi("语音备忘录与通话录音概览", "Voice Memos & Call Recordings"), symbol: "waveform")
             }
 
             if !recordings.isEmpty {
@@ -125,7 +125,7 @@ struct VoiceMemosAIView: View {
                         .padding(.vertical, 2)
                     }
                 } header: {
-                    HeaderLabel(L("无损录音音轨列表 (\(recordings.count)) [测试]"), symbol: "mic.fill")
+                    HeaderLabel(Bi("无损录音音轨列表 (\(recordings.count))", "Lossless Audio Tracks (\(recordings.count))"), symbol: "mic.fill")
                 }
             }
 
@@ -157,9 +157,9 @@ struct VoiceMemosAIView: View {
                     .padding(.vertical, 2)
                 }
             } header: {
-                HeaderLabel(L("[测试特性] 端侧 AI 与离线语音/视觉模型体检"), symbol: "brain.head.profile")
+                HeaderLabel(Bi("端侧 AI 与离线模型状态", "On-Device AI & Offline Models"), symbol: "brain.head.profile")
             } footer: {
-                Text("注：Apple Intelligence 核心大模型权重由系统受保护守护进程托管于 MobileAsset 只读卷中，此处统计可读的系统翻译、语音备忘录转写与视觉分析容器资产缓存。")
+                Text(Bi("仅统计应用可读的系统语音转写、翻译与视觉模型缓存。", "Lists readable system speech, translation, and vision model caches."))
             }
         }
         .navigationTitle("录音提取与模型体检")

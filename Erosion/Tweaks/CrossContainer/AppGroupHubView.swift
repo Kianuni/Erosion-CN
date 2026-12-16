@@ -96,7 +96,7 @@ struct AppGroupHubView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } header: {
-                HeaderLabel(L("共享组探测状态 [测试]"), symbol: "square.stack.3d.up")
+                HeaderLabel(Bi("共享组探测状态", "App Group Detection"), symbol: "square.stack.3d.up")
             }
 
             Section {
@@ -147,13 +147,13 @@ struct AppGroupHubView: View {
                 if let surge = surgeGroup, ruleFormat == .surgeModule {
                     Button {
                         Alertinator.shared.alert(
-                            title: L("写入 Surge 共享组目录？ [测试特性]"),
+                            title: Bi("写入 Surge 共享组目录？", "Write to Surge App Group?"),
                             body: L("请先在后台上滑关闭 Surge 主程序，再点击“确认写入”。写入完成后打开 Surge -> 模块 -> 启用「Erosion 国行 Apple 智能与来电询问分流」即可。"),
                             actionLabel: L("确认写入"),
                             action: { injectModuleIntoSurge(surge) }
                         )
                     } label: {
-                        Label("一键注入至本机 \(surge.clientName) 模块目录 [测试]", systemImage: "bolt.horizontal.circle.fill")
+                        Label(Bi("一键注入至本机 \(surge.clientName) 模块目录", "Inject into \(surge.clientName) Modules"), systemImage: "bolt.horizontal.circle.fill")
                     }
                 }
 
@@ -168,9 +168,9 @@ struct AppGroupHubView: View {
                         .padding(.vertical, 4)
                 }
             } header: {
-                HeaderLabel(L("[测试特性] Apple 智能与普通话来电询问共存分流"), symbol: "network.badge.shield.half.filled")
+                HeaderLabel(Bi("Apple 智能与来电询问共存分流", "Apple Intelligence & Call Screening Routing"), symbol: "network.badge.shield.half.filled")
             } footer: {
-                Text("核心原理：将 guzzoni.apple.com / siri.apple.com / smoot.apple.com 设为 DIRECT 并加入真实 IP 白名单（always-real-ip / fake-ip-filter），保障国行 Siri 与普通话来电筛选秒通；同时将 gspe1-ssl、apple-relay.*、OpenAI 与 Google 视觉智能置顶分流至美区策略组（注意：所选美区节点需支持 UDP/QUIC）。")
+                Text(Bi("国行 Siri 与来电询问保持直连，Apple 智能与海外 AI 服务分流至所选美区节点（需支持 UDP/QUIC）。", "Keeps Siri and Call Screening on DIRECT while routing Apple Intelligence and external AI domains through your US proxy policy (UDP/QUIC required)."))
             }
 
             if !proxyGroups.isEmpty {
@@ -189,7 +189,7 @@ struct AppGroupHubView: View {
                         }
                     }
                 } header: {
-                    HeaderLabel(L("本机已安装代理工具共享组 [测试]"), symbol: "folder.badge.gearshape")
+                    HeaderLabel(Bi("已识别代理工具共享组", "Detected Proxy App Groups"), symbol: "folder.badge.gearshape")
                 }
             }
 
@@ -243,7 +243,7 @@ struct AppGroupHubView: View {
                     }
                 }
             } header: {
-                HeaderLabel(L("[测试特性] Safari 书签无损跨容器导出"), symbol: "book.fill")
+                HeaderLabel(Bi("Safari 书签无损导出", "Safari Bookmarks Export"), symbol: "book.fill")
             }
         }
         .navigationTitle("共享组分流与书签")
@@ -281,7 +281,7 @@ struct AppGroupHubView: View {
 
     private func buildSGModuleContent() -> String {
         let policy = sanitizedPolicy
-        let modName = L("Erosion 国行 Apple 智能与来电询问分流 [测试特性]")
+        let modName = Bi("Erosion 国行 Apple 智能与来电询问分流", "Erosion Apple Intelligence & Call Screening Split Routing")
         let modDesc = L("由 Erosion 生成：保持国行 Siri 与普通话询问来电原因 (guzzoni) 真实 IP 直连，同时将 Apple Intelligence 隐私云计算、区域定位校验与视觉智能置顶分流至 \(policy)。")
         let c1 = L("# 1. 国行 Siri 语音主网关与普通话来电询问必须真实 IP 直连（严禁走代理）")
         let c2 = L("# 2. Apple Intelligence 区域定位校验、PCC 隐私计算中继与匿名令牌签发（请使用支持 UDP/QUIC 的低并发干净美区节点）")
