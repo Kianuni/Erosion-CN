@@ -218,6 +218,7 @@ chmod +x ipabuild.sh
 | :--- | :--- | :--- |
 | **[AppleFlow](https://github.com/Kianuni/AppleFlow)** | 零 MitM 的 Apple 智能、PCC 隐私云计算与中文 Siri 极简分流方案，附带 **[在线配置体检与出口探针台](https://kianuni.github.io/AppleFlow/)** | Surge / Loon / Shadowrocket / Stash / Mihomo / QX / Sing-box |
 | **[AppleLens](https://github.com/Kianuni/AppleLens)** | 零 MitM、纯只读的 macOS 原生 Apple 智能三态雷达、USB 真机日志翻译排障、四路分流探针与透明报告解读工作台 | macOS 14.0+ 桌面端 / CLI / USB 连线 iPhone 排障 |
+| **[Cutlo](https://github.com/Kianuni/Cutlo)** | 极简（`~1.6 MB`）、App Sandbox 物理零联网的原生 macOS 截图工具，支持端侧离线识别敏感信息与内部像素物理清零防大模型还原打码 | macOS 14.0+ 日常截图 / 分享前敏感信息防还原脱敏 |
 | **[WQGuard](https://github.com/Kianuni/WQGuard)** | 100% 只读开源的沙盒越权检测、侧载 IPA 安全审查与固件 CVE 防护工具 | iOS / iPadOS 26.2+ – 27.x 侧载排雷与设备自检 |
 | **[Camlo](https://github.com/Kianuni/Camlo)** | **Camlo · 开幕** — 免电脑一键换上滑动解锁变身、裸眼 3D 与动态锁屏壁纸，让 iPhone 锁屏活起来 | iOS / iPadOS 26 – 27 个性化锁屏美化 |
 | **[Lokey](https://lokeyink.com/)** | 1:1 原生手感的纯离线中文输入法；支持 26 键全拼与一笔滑行、原生双行九宫格 9 键及小鹤/自然码/微软/搜狗双拼，只读 `mmap` 挂载白霜 + 万象离线语法大词库久用不闪退，物理级零联网（[App Store](https://apps.apple.com/app/lokey/id6837653938) · [审计仓](https://github.com/Kianuni/Lokey-Audit) · [白霜语法包](https://github.com/Kianuni/lokey-frost-pack) · [词库合包工坊](https://studio.lokeyink.com/)） | iOS 日常全拼 / 九宫格 / 双拼纯离线输入 |
