@@ -67,6 +67,8 @@ struct SettingsView: View {
                     LinkCreditCell(image: Image("rooootdev"), name: "rooootdev", description: "多项后端组件支持", url: "https://github.com/rooootdev")
                     LinkCreditCell(image: Image("neonmodder123"), name: "neonmodder123", description: "WebView 免越狱注销方案作者", url: "https://github.com/neonmodder123")
                     LinkCreditCell(name: "huamidev — GestaltX", description: "本机系统库动态缓存偏移解析、变更对比预览、写后校验与重签 App Group 探测等优秀设计参考", url: "https://github.com/huamidev/GestaltX")
+                    LinkCreditCell(name: "lostfnm — hotd0g", description: Bi("iOS 15–27.3+ 沙盒逃逸（VoiceShortcuts 书签解析）作者", "Author of the hotd0g sandbox escape (VoiceShortcuts bookmark resolve)"), url: "https://github.com/lostfnm/hotd0g")
+                    LinkCreditCell(name: "huami1314 — Splork", description: Bi("基于 hotd0g 的统一 MobileGestalt 读写通道（iOS 27.3+ / 27.4 beta）", "Unified MobileGestalt cache route on top of hotd0g (iOS 27.3+ / 27.4 beta)"), url: "https://github.com/huami1314/splork")
                     LinkCreditCell(name: "kolbicz — WQFiles", description: "LaunchServices CSStore2 (bdsl) 容器快速映射与跨容器只读遥测架构设计参考", url: "https://github.com/kolbicz/WQFiles")
                     LinkCreditCell(name: "KirbySD", description: "MobileGestalt CacheData 布尔槽位偏移研究思路分享", url: "https://www.v2ex.com/t/1246550")
                     LinkCreditCell(name: "PoomSmart — MGKeys", description: "MobileGestalt 混淆键值映射表维护与整理", url: "https://github.com/PoomSmart/MGKeys")

@@ -97,6 +97,15 @@ struct ErosionApp: App {
                 }
                 group = wq.getAppGroup()
                 print(L("(wq) 当前使用 App Group：\(group)"))
+                if isSplorkRouteActive() {
+                    print(LocalizationManager.isEnglish
+                        ? "[*] (splork) worse_query is patched on this OS build; sandbox access uses the Splork (hotd0g) route."
+                        : "[*] (splork) 当前系统已修复 worse_query，沙盒授权自动切换至 Splork (hotd0g) 兼容通道。")
+                } else {
+                    print(LocalizationManager.isEnglish
+                        ? "[*] (wq) Sandbox access uses the legacy worse_query route."
+                        : "[*] (wq) 沙盒授权使用 worse_query 通道。")
+                }
                 if isRunningInLiveContainer() {
                     print(LocalizationManager.isEnglish
                         ? "[!] (lc) Currently running inside LiveContainer: if container authorization fails, check host App Group settings in LiveContainer or install standalone."

@@ -140,6 +140,17 @@
       1. **移除长段底层原理脚注与内部键名副标题**：清理主页、功能修改、设置、MobileGestalt、锁屏配置、开屏去广告、容器缓存清理及扩展工具页中的冗长段落说明与底层符号术语，所有技术背景与注意事项统一收纳至各项右侧 `(i)` 说明弹窗或高级设置菜单中按需查看；
       2. **去除常驻测试标签与无异常状态占位行**：移除各功能条目与标题上的 `[测试特性]` / `[测试]` 前缀；默认收起正常状态下的动态偏移绿灯行与永久防呆锁定的高危实验开关（异常冲突或开启「显示被隐藏的修改项」时自动显现；动态偏移校准报告移至「Gestalt 设置 → 查看本机动态偏移详情」），完整保留全部硬件防呆护栏与中英双语支持。
 
+27. **新增 iOS 27.3+ / 27.4 beta 沙盒兼容通道与文件管理增强（`v1.0.12`）**
+    - **兼容范围扩展**：在 `worse_query` 已被封堵的系统版本（`iOS / iPadOS 27.3 beta 2+`、`27.3 正式版 / 27.3.x`、`27.4 beta` 及 `26.7.3+`）自动切换至 **Splork (hotd0g)** 兼容通道，继续支持 `MobileGestalt` 读取与原位安全写入，以及 `/var/mobile` 下的应用数据、共享组（`AppGroup`）与媒体目录管理（`27.0 – 27.2.1` 与 `27.3 beta 1` 保持原有 `worse_query` 通道不变）；
+    - **`iOS 27.3` `CSStore2` 容器映射适配**：新增 `iOS 27.3`（`0x260` 应用记录与新插件记录）二进制结构解析支持，保持第三方应用容器与中英文显示名快速识别；
+    - **文件管理器体验增强**：
+      1. **文件夹导入支持「合并覆盖」**：导入同名文件夹时新增「合并（覆盖同名文件，保留其余）」选项，支持 SQLite 数据库及 `-wal` / `-shm` / `-journal` 伴随文件联动校验与异常自动回滚；
+      2. **文本查看器原生页内查找**：切换为支持系统原生查找栏的文本视图，可在只读或编辑状态下按关键词定位并跳转上/下一处匹配；
+      3. **内置动静态图片查看器**：支持 `WebP`、`GIF`、`APNG`、`PNG`、`JPEG`、`HEIC` 等格式及无扩展名图片缓存文件（如开屏广告缓存素材）识别、动图播放、对比度背景切换及双指/双击缩放预览；
+      4. **深度搜索与百大文件定位高亮**：在目录深度分析中点击定位时，自动跳转至文件所在目录并滚动居中高亮目标项；
+    - **句柄生命周期与路径防呆加固**：统一 `/var` 与 `/private/var` 沙盒路径规范化与句柄引用计数保护，并对 `27.3+` 下不可达的非 `MobileGestalt` `/var/containers` 系统目录做即时友好提示；侧载签名仅需保留至少一个有效 `App Group` 权限（LiveContainer 环境在 `27.3+` 下需额外配置一个空备用 `App Group`）；
+    - **开源致谢与文档同步**：设置页新增 `lostfnm — hotd0g` 与 `huami1314 — Splork` 致谢，并同步更新 `README.md`、`README_EN.md` 与 `USAGE_GUIDE.md`。
+
 ---
 
 ## English
@@ -262,3 +273,14 @@
     - **Decluttered Primary Views & Feature Lists (thanks to [@undef1ned-dev0](https://github.com/undef1ned-dev0) for the feedback in [#107](https://github.com/Kianuni/Erosion-CN/issues/107))**:
       1. **Trimmed Verbose Section Footers & Internal Key Subtitles**: Removed multi-line technical essays and internal symbol/flag names across Home, Tweaks, Settings, MobileGestalt, Lock-Screen Config, Splash Ad Blocker, Cache Cleaner, and Diagnostics views, keeping detailed notes accessible on demand via each item's `(i)` info popup;
       2. **Removed `[Beta]` Prefix Clutter & Redundant Healthy-State Rows**: Stripped repetitive `[Beta]` / `[测试特性]` row prefixes, hid healthy dynamic-offset status rows and permanently guarded high-risk experimental rows from the main list by default (auto-surfacing only on conflicts or when *Show Hidden Tweaks* is enabled, with full offset diagnostics moved to *Gestalt Settings → View Dynamic Cache Offsets*), while preserving 100% of safety guardrails and bilingual EN/ZH support.
+
+27. **Added iOS 27.3+ / 27.4 beta Sandbox Compatibility Route & File Manager Enhancements (`v1.0.12`)**
+    - **Extended OS Coverage**: Automatically switches to the **Splork (hotd0g)** compatibility route on builds where `worse_query` is patched (`iOS / iPadOS 27.3 beta 2+`, `27.3 final / 27.3.x`, `27.4 beta`, and `26.7.3+`), maintaining `MobileGestalt` read/in-place write support alongside `/var/mobile` app data, `AppGroup`, and media directory tools (`27.0 – 27.2.1` and `27.3 beta 1` continue using `worse_query`);
+    - **`iOS 27.3` `CSStore2` Layout Support**: Added `iOS 27.3` (`0x260` app bundle records and updated plugin records) parsing to preserve fast app container and localized display-name mapping;
+    - **File Manager Improvements**:
+      1. **Folder Import Merge & Replace**: Added a *Merge (Replace Matching Files)* option when importing colliding folders, preserving untouched local files with SQLite `-wal` / `-shm` / `-journal` companion safety and automatic rollback on failure;
+      2. **Native In-File Find in Text Viewer**: Upgraded `TextViewer` with native iOS Find navigator support for keyword search and match jumping in both read-only and editing modes;
+      3. **Built-in Animated & Static Image Viewer**: Added native preview for `WebP`, animated `GIF` / `WebP` / `APNG`, `PNG`, `JPEG`, `HEIC`, and extensionless cached image assets (such as splash-ad cache files) with contrast background toggle and pinch/double-tap zoom;
+      4. **Show & Highlight in Folder**: Locating an item from Deep Search or Top 100 Largest Files now opens its parent folder and auto-scrolls to highlight the target entry;
+    - **Handle Lifecycle & Path Boundary Guardrails**: Unified `/var` vs `/private/var` path canonicalization with handle reference-count protection, and added instant clear notices for non-`MobileGestalt` `/var/containers` paths on `27.3+`; sideload signing only requires keeping at least one valid `App Group` entitlement (LiveContainer on `27.3+` requires an extra empty fallback `App Group`);
+    - **Credits & Documentation**: Added `lostfnm — hotd0g` and `huami1314 — Splork` to Settings → Credits, and updated `README.md`, `README_EN.md`, and `USAGE_GUIDE.md`.

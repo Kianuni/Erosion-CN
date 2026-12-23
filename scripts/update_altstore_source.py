@@ -18,13 +18,13 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT / "apps.json"
 
 LOCALIZED_DESC = (
-    "Erosion-CN 是面向 iOS / iPadOS 27.0–27.2.1 & 27.3 beta 1（及 26.x 部分功能）的中英双语系统配置与 MobileGestalt 研究工具箱（防白苹果安全加固版）。\n\n"
-    "• 原位覆盖写入（pwrite + F_FULLFSYNC）与写后全量读回校验，杜绝重启反弹与 0 字节白苹果\n"
-    "• 无损 CoreFoundation 类型直通，根治相机取景黑屏\n"
-    "• 运行时动态解析 libMobileGestalt.dylib 槽位 + 双金库 SHA-256 备份一键恢复原厂\n"
-    "• 支持国行 Apple 智能解锁、海外 eSIM 与 FaceTime 音频开启、应用存档备份、缓存清理与电池/崩溃诊断\n\n"
-    "⚠️ 签名要求：安装时请务必保留 App Group 权限（SideStore / AltStore / Feather 默认支持）。\n\n"
-    "Bilingual (English + Simplified Chinese) bootloop-hardened MobileGestalt & cross-container research toolkit for iOS/iPadOS 27.x. "
+    "Erosion-CN 是面向 iOS / iPadOS 26.0 ~ 27.4 beta 的中英双语系统配置与 MobileGestalt 工具箱（防白苹果安全加固版）。\n\n"
+    "• 原位覆盖写入（pwrite + F_FULLFSYNC）与写后读回校验，防止重启反弹与 0 字节损坏\n"
+    "• 无损 CoreFoundation 类型直通，避免编辑后相机取景黑屏\n"
+    "• 运行时动态解析 libMobileGestalt.dylib 槽位，双金库 SHA-256 备份一键恢复原厂\n"
+    "• 支持国行 Apple 智能解锁、海外 eSIM 与 FaceTime 音频开启、应用存档备份、开屏广告缓存锁死、缓存清理与电池/崩溃诊断\n\n"
+    "签名要求：安装时需保留 App Group 权限（SideStore / AltStore / Feather 默认支持；若在 27.3+ 的 LiveContainer 内运行，需额外配置一个空备用 App Group）。\n\n"
+    "Bilingual (English + Simplified Chinese) bootloop-hardened MobileGestalt & cross-container toolkit for iOS/iPadOS 26.0 - 27.4 beta. "
     "Requires at least one App Group entitlement when signing."
 )
 
@@ -168,8 +168,8 @@ def main() -> None:
     source_doc = {
         "name": "Erosion-CN Official",
         "identifier": "com.kianuni.erosion-cn.source",
-        "subtitle": "Erosion-CN 官方自动更新源 (SideStore / AltStore / Feather)",
-        "description": "Kianuni/Erosion-CN 官方软件源：基于 worse_query 的 iOS / iPadOS 系统配置与 MobileGestalt 研究工具箱（中英双语 · 防白苹果安全加固版）。每次 GitHub Release 发布自动同步。",
+        "subtitle": "Erosion-CN 自动更新源 (SideStore / AltStore / Feather)",
+        "description": "Kianuni/Erosion-CN 软件源：支持 iOS / iPadOS 26.0 ~ 27.4 beta 的系统配置与 MobileGestalt 工具箱（中英双语，防白苹果安全加固版）。每次 GitHub Release 发布后自动同步。",
         "iconURL": icon_url,
         "website": f"https://github.com/{REPO}",
         "tintColor": "#CF7D46",

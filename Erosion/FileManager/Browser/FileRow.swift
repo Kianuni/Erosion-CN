@@ -23,6 +23,7 @@ struct FileRow: View {
     @State private var showInfo = false
     @State private var showPlistViewer = false
     @State private var showTextViewer = false
+    @State private var showImageViewer = false
     @State private var previewURL: URL?
     
     private var resolvedFileURL: URL {
@@ -42,6 +43,8 @@ struct FileRow: View {
                     let target = resolvedFileURL
                     if file.isZipArchive && file.type == .file {
                         promptUnzip()
+                    } else if conformsToImageViewer(target) {
+                        showImageViewer = true
                     } else if conformsToPlistViewer(target) {
                         showPlistViewer = true
                     } else if conformsToTextViewer(target) {
@@ -98,19 +101,34 @@ struct FileRow: View {
         .sheet(isPresented: $showTextViewer) {
             TextViewer(resolvedFileURL)
         }
+        .sheet(isPresented: $showImageViewer) {
+            ImageViewer(resolvedFileURL)
+        }
         .quickLookPreview($previewURL)
         // MARK: cell actions
         .contextMenu {
             if !isSelecting {
                 let target = resolvedFileURL
+                let canOpenImage = conformsToImageViewer(target)
                 let canOpenPlist = conformsToPlistViewer(target)
                 let canOpenText = conformsToTextViewer(target)
-                if canOpenText || canOpenPlist {
+                if canOpenImage || canOpenText || canOpenPlist {
                     Menu {
                         Button {
                             previewURL = target
                         } label: {
                             Label("快速查看", systemImage: "eye")
+                        }
+
+                        if canOpenImage {
+                            Button {
+                                showImageViewer = true
+                            } label: {
+                                Label(
+                                    LocalizationManager.isEnglish ? "Image Viewer" : "图片查看器",
+                                    systemImage: "photo"
+                                )
+                            }
                         }
                         
                         if canOpenPlist {
@@ -268,9 +286,22 @@ struct FileRow: View {
         }
     }
 
+    private var rowSymbolName: String {
+        if file.type == .symlink {
+            return "arrow.up.right.circle"
+        }
+        if file.isZipArchive {
+            return "doc.zipper"
+        }
+        if hasKnownImageExtension(file.fileURL) {
+            return "photo"
+        }
+        return "doc"
+    }
+
     private var normalFileRowContent: some View {
         HStack(spacing: isSolariumUI() ? 12 : 10) {
-            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (file.isZipArchive ? "doc.zipper" : "doc"))
+            Image(systemName: rowSymbolName)
                 .frame(width: 20, alignment: .center)
                 .foregroundStyle(file.hidden ? .secondary : .primary)
             
@@ -310,7 +341,7 @@ struct FileRow: View {
                 .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                 .frame(width: 24, alignment: .center)
 
-            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (file.isZipArchive ? "doc.zipper" : "doc"))
+            Image(systemName: rowSymbolName)
                 .frame(width: 20, alignment: .center)
                 .foregroundStyle(file.hidden ? .secondary : .primary)
             

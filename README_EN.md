@@ -4,7 +4,7 @@
   <br>
   <h1>Erosion-CN (Bilingual Edition)</h1>
   <p>An iOS / iPadOS System Customization, Cross-Container &amp; Bootloop-Hardened MobileGestalt Research Toolkit powered by <a href="https://github.com/forcequitOS/worse_query">worse_query</a></p>
-  <p>Supports iOS / iPadOS 27.0 – 27.2.1 &amp; 27.3 beta 1 (Full Support) and iOS / iPadOS 26.x (Partial Support).</p>
+  <p>Supports iOS / iPadOS 27.0 – 27.4 beta (Full Support; automatically switches to the <a href="https://github.com/huami1314/splork">Splork (hotd0g)</a> compatibility route from 27.3 beta 2 onward) and iOS / iPadOS 26.x (Partial Support).</p>
   <p><a href="./README.md">简体中文文档</a> · <strong>English</strong> · <a href="https://github.com/Kianuni/AppleFlow">AppleFlow Routing &amp; Config Doctor</a> · <a href="https://github.com/Kianuni/AppleLens">AppleLens macOS Inspector</a> · <a href="https://lokeyink.com/">Lokey Offline Native Keyboard</a></p>
   <p>
     <a href="https://github.com/Kianuni/Erosion-CN/releases/latest"><img alt="GitHub Releases" src="https://img.shields.io/github/v/release/Kianuni/Erosion-CN?style=flat-square&color=CF7D46&label=Latest%20Release"></a>
@@ -23,7 +23,7 @@
 ---
 
 > [!WARNING]
-> **Important Version Notice (Updated 2026-12-16)**: Apple has **patched `worse_query` starting in `iOS / iPadOS 27.3 beta 2` (`24C5049d`) through `iOS / iPadOS 27.3 final` (`24C69`)** — updating breaks `MobileGestalt` access, resets existing tweaks, and switches Mainland (`CH/A`) devices to China's Qwen AI policy. **Maximum supported version is `27.3 beta 1`**. Stay on **`iOS 27.2.1`** (best feature compatibility) and disable automatic updates.
+> **Important Version Notice (Updated 2026-12-23)**: Apple has **patched `worse_query` starting in `iOS / iPadOS 27.3 beta 2` (`24C5049d`)**. Starting with **`v1.0.12`**, Erosion-CN integrates **[huami1314/Splork](https://github.com/huami1314/splork)** (a **[lostfnm/hotd0g](https://github.com/lostfnm/hotd0g)** based sandbox route using VoiceShortcuts bookmark resolution + a single-App-Group TOCTOU grant) and automatically takes over **`27.3 beta 2+` / `27.3 final` / `27.4 beta`** as well as **`26.7.3+`**, keeping `MobileGestalt` read/write working. Make sure your sideload signature keeps the `App Group` entitlement. The hardware-level China (`CH/A`) AI policy limit on `27.3` remains; stay on **`iOS 27.2.1`** for the most complete AI feature set.
 
 ## Overview
 
@@ -75,6 +75,7 @@ While it began as a Simplified Chinese fork, it has evolved into an engineering-
    - **Folder Search, Top 100 Largest Files, Recent & Go to Path (`FolderAnalysisSheet` / `FMNavigationStore`)**: Cancellable recursive subfolder search (500-match cap), fast `fstatat` Top 100 largest files ranking, 15 recent non-root folders, and clipboard-aware `/var/` Go to Path.
    - **POSIX Permission Editor (`InfoViewer`)**: Safe `chmod` toggles (`0555`/`0444` read-only, `0755`/`0644` read-write, custom `r/w/x` bits with `lstat` verification) strictly restricted to non-root user app & App Group data subpaths (`mobile` owner only; `SystemGroup`/`Bundle`/`Daemon`/`System` blocked).
    - **Fast Cache Cleaner & Selection Menu (`CacheCleanerView`)**: `.userInitiated` scan queue, per-scan `deniedContainers` cache, POSIX `opendir`/`readdir`/`fstatat` size counting, live progress + Stop button, and `Select All` / `Invert` / `Select None` menu (including hidden entries).
+   - **`iOS 27.3+ / 27.4 beta` Splork (hotd0g) Compatibility Route (`v1.0.12`)**: Automatically detects `worse_query`-patched builds (`27.3 beta 2+`, `27.3 final / 27.3.x`, `27.4 beta`, and `26.7.3+`) and switches to the compatibility route, maintaining `MobileGestalt` read/write support alongside `/var/mobile` app data, `AppGroup`, and media directory access (`27.0 – 27.2.1` and `27.3 beta 1` keep the legacy `worse_query` route).
    - **`iOS 27.3 beta 2+` Patched Sentinel & `27.3 beta 1` Notice (`DeviceInfoHelpers` / `ContentView` / `GestaltView`)**: Accurately distinguishes `27.3 beta 1` (`24C503*`) from `27.3 beta 2+` (`24C504*`+ / `26.7.3+`), displays non-blocking Home & `worse_query` error warnings without force-exiting the app, and shows a read-only `eligibilityd` CN policy notice on `27.3 beta 1`.
 
 ---
@@ -84,9 +85,12 @@ While it began as a Simplified Chinese fork, it has evolved into an engineering-
 > [!IMPORTANT]
 > Always create a full computer backup before modifying system files. Use at your own risk on devices you own.
 
-- **iOS / iPadOS 27.0 – 27.2.1 & 27.3 beta 1**: Full support (including `MobileGestalt` read/write and `CacheData` slot unlocks).
-  - ⚠️ **iOS 27.3 beta 1 limitation on China (`CH/A`) hardware**: writes and most features work, but **generative cloud features (High-Quality Clean Up / Extend / Reframe, Camera `SIRI`) are blocked locally** (log: `Eligibility returned no CN region policy on a CH region code device`) and cannot be bypassed via MobileGestalt. Stay on / return to iOS 27.2.x if you need them. See FAQ #2.
-- **iOS / iPadOS 26.0 – 26.7.2**: Partial support (PosterBoard wallpapers, Keypad themes, Lock Screen footnote, container browser, and read-only diagnostics; iOS 26 sandbox blocks writing to `com.apple.MobileGestalt.plist`).
+- **iOS / iPadOS 27.0 – 27.2.1 & 27.3 beta 1**: Legacy `worse_query` route — full support (including `MobileGestalt` read/write and `CacheData` slot unlocks).
+- **iOS / iPadOS 27.3 beta 2+, 27.3 final / 27.3.x & 27.4 beta**: Automatically switches to the **Splork (hotd0g)** route for `MobileGestalt` read/write and `/var/mobile` app data, `AppGroup`, and media directory access (other non-`MobileGestalt` `/var/containers` system or bundle paths are unavailable).
+  - ⚠️ **Signing requirement**: Use a signing tool that preserves/injects at least one valid `App Group` entitlement (SideStore / AltStore / Feather / Sideloadly, etc.).
+  - ⚠️ **LiveContainer**: On `27.3+` the active container is protected; if running inside LiveContainer, prepare an additional empty fallback `App Group`.
+  - ⚠️ **China (`CH/A`) generative limitation (`27.3 beta 1` and `27.3 final`)**: writes and most features work, but **generative cloud features (High-Quality Clean Up / Extend / Reframe, Camera `SIRI`) are blocked locally or switched to the local Qwen policy** (log: `Eligibility returned no CN region policy on a CH region code device`) and cannot be bypassed via MobileGestalt. Stay on / return to iOS 27.2.x if you need them. See FAQ #2.
+- **iOS / iPadOS 26.0 – 26.7.2**: Partial support (PosterBoard wallpapers, Keypad themes, Lock Screen footnote, container browser, and read-only diagnostics; iOS 26 sandbox blocks writing to `com.apple.MobileGestalt.plist`). Builds **26.7.3+** also switch sandbox access to the Splork route.
 
 ---
 
@@ -113,7 +117,7 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
 
 ### Option B: Manual IPA Sideloading
 
-1. Download the latest `Erosion_v1.0.3_Bilingual.ipa` from [Releases](https://github.com/Kianuni/Erosion-CN/releases/latest).
+1. Download the latest `Erosion_v1.0.12_Bilingual.ipa` from [Releases](https://github.com/Kianuni/Erosion-CN/releases/latest).
 2. Sideload with any signing tool that preserves/injects an `App Group` entitlement (check the Home log on first launch to confirm `(wq) Active App Group:` is non-empty).
 3. If your device is not already in English, Erosion will automatically switch to English; you can also toggle languages manually at any time under **Settings (gear icon) → App Language**.
 
@@ -136,7 +140,7 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
     1. **Local cached cooldown** (`retry-after` in `privatecloudcomputed`): cleared by rebooting once.
     2. **Server-side quota** (`Code=1009 "Rate limited"` after reboot): wait a few hours up to ~24 hours without spamming retries. Fast (on-device) Clean Up is unaffected.
 
-- **iOS 27.3 beta on China (`CH/A`) hardware: all slots correct, network fine, still fails**:
+- **iOS 27.3 beta / 27.3 final on China (`CH/A`) hardware: all slots correct, network fine, still fails**:
   - iOS 27.3 beta 1 added a China-specific AI policy branch. If Photos' local eligibility check (`GenerativeFunctionsFoundation`) detects `CH` hardware from any source, it looks up a "CN region policy" instead of overseas PCC, so the request is blocked **before any network traffic** on 27.3 beta 1 (while 27.3 final later switched `CH/A` devices to China's Qwen AI policy and patched `worse_query`). Log signature: `Eligibility returned no CN region policy on a CH region code device`. The check does not read MobileGestalt's cached `RegionCode` (it triggers even when the Inspector shows `LL`), so **MobileGestalt edits cannot bypass it**. Do not inject uncached keys, which triggers a cache reset at boot. Confirmed in [#13](https://github.com/Kianuni/Erosion-CN/issues/13), [#22](https://github.com/Kianuni/Erosion-CN/issues/22), [#28](https://github.com/Kianuni/Erosion-CN/issues/28).
   - **Fix**: stay on **iOS 27.0 – 27.2.1** (27.2.1 has no such check; if Apple still signs 27.2.x and you downgrade, run **One-Tap Factory Restore** or **Clean Cache Rebuild** and back up to a computer first — a 27.3 backup cannot be restored onto 27.2.1). Siri chat, Writing Tools, and Camera Control Visual Intelligence (OpenAI / Google) remain unaffected on 27.3 beta 1.
 - **How to tell them apart**: on a Mac, reproduce the error once, run `sudo log collect --device --last 5m --output ~/Desktop/pcc.logarchive`, then `log show ~/Desktop/pcc.logarchive --style compact --predicate 'process == "privatecloudcomputed" OR process == "modelmanagerd" OR process == "Photos"' | grep -E "1009|Rate limited|region policy|InferenceError"`. `1009` means rate limit; `no CN region policy` means the 27.3 beta check. Or connect your iPhone over USB to **[AppleLens](https://github.com/Kianuni/AppleLens)** to translate `32033 / 1009 / 27.3 policy` logs automatically without `sudo`.
@@ -148,7 +152,7 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
 4. **`Add eSIM` on Mainland `iPhone 18 Pro / Pro Max` (`A3715` / `A3718`)**: Eject the dual physical SIM tray first and cold-reboot with an **empty SIM tray** so baseband exposes `Add eSIM`; once your overseas eSIM is provisioned, re-insert your physical SIM.
 
 ### 4. Important Safety Reminder Before iOS Updates / Downgrades
-- `worse_query` supports **iOS 27.0 – 27.2.1** and **27.3 beta 1** only (`27.3 beta 2+` and **`27.3 final / 24C69`** are patched) — disable automatic iOS updates.
+- Legacy `worse_query` supports **iOS 27.0 – 27.2.1** and **27.3 beta 1**; starting with **`v1.0.12`**, patched builds (**`27.3 beta 2+`**, **`27.3 final / 24C69`**, **`27.4 beta`**, **`26.7.3+`**) automatically use the **Splork (hotd0g)** compatibility route. Later builds (e.g. post-27.4 betas or iOS 28) may change again — check Release Notes before updating.
 - Always run **One-Tap Factory Restore** (or **Clean Cache Rebuild**) inside Erosion **before** flashing, restoring, or downgrading iOS.
 
 ---

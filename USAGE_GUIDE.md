@@ -7,8 +7,9 @@
 ## 一、前置准备与兼容环境
 
 1. **支持系统**：
-   - **完整支持（MobileGestalt 与跨容器读写）**：**iOS / iPadOS 27.0 – 27.2.1**、**27.3 beta 1**（推荐 **`iOS 27.2.1`**，AI 功能最完整）。
-   - ⚠️ **系统封堵提醒**：苹果已自 **`iOS / iPadOS 27.3 beta 2`（`24C5049d`）** 起直至 **`iOS / iPadOS 27.3 正式版`（`24C69`）** 正式封堵 `worse_query` 漏洞——升级后将无法读写系统容器与 `MobileGestalt` 且国行（`CH/A`）将切换为本土千问 AI 策略，请务必关闭系统自动更新。
+   - **完整支持（`iOS / iPadOS 27.0 – 27.2.1`、`27.3 beta 1`）**：走原生 `worse_query` 通道，支持全部 `MobileGestalt` 读写与系统/应用容器管理（追求完整海外版 AI 功能推荐停留在 **`iOS 27.2.1`**）。
+   - **兼容支持（`iOS / iPadOS 27.3 beta 2+`、`27.3 正式版 / 27.3.x`、`27.4 beta`）**：自 **`v1.0.12`** 起自动切换 **Splork (hotd0g)** 兼容通道，支持 `MobileGestalt` 读写及 `/var/mobile` 应用数据、共享组与媒体目录管理（其他非 `MobileGestalt` 的 `/var/containers` 系统或安装包目录暂不可达）。
+   - ⚠️ **签名与国行策略提醒**：侧载签名时请确保保留至少一个有效 `App Group` 权限（`27.3+` 在 LiveContainer 内运行需额外准备一个空备用 `App Group`）；国行（`CH/A`）在 `27.3` 已受本土千问 AI 硬件策略限制。
 2. **重要习惯**：
    - 首次修改系统配置前，请务必通过电脑（Finder / iTunes）对手机进行一次**完整本地备份**；
    - 建议在 `设置 → 通用 → 软件更新 → 自动更新` 中关闭自动下载与自动安装系统更新。
@@ -24,8 +25,8 @@
    ```
    （每次 GitHub Release 发布自动同步最新版、包含 `App Group` 权限声明与 `SHA-256` 校验值。）
 2. **方式二：手动下载 IPA 签名安装**  
-   前往 [Releases 页面](https://github.com/Kianuni/Erosion-CN/releases/latest) 下载最新的 **`Erosion_v0.9.1_Bilingual.ipa`**，再使用 **SideStore / AltStore / Feather / Sideloadly / Impactor / iLoader** 配合个人 Apple ID 或带 App Group 权限的开发者证书签名安装：
-   - 应用内置了运行时权限自动识别机制，可自动匹配签名工具重写后的 `group.*` 容器标识；
+   前往 [Releases 页面](https://github.com/Kianuni/Erosion-CN/releases/latest) 下载最新的 **`Erosion_v1.0.12_Bilingual.ipa`**，再使用 **SideStore / AltStore / Feather / Sideloadly / Impactor / iLoader** 配合个人 Apple ID 或带 App Group 权限的开发者证书签名安装：
+   - 应用内置了运行时权限自动识别机制，可自动匹配签名工具重写后的 `group.*` 容器标识，请确保签名工具保留至少一个有效 `App Group` 权限；
    - 升级新版本时推荐直接**覆盖安装**；同时 `v0.8.0+` 已新增**系统级安全金库双重原厂备份**（带 `SHA-256` 摘要校验），即使因自签证书过期卸载重装应用，首次打开时也会自动从系统金库无损找回最初的原厂备份（同时支持在 `高级设置 → 导入外部原始备份` 手动导入留底的 `.plist`）。
 
 ---

@@ -4,7 +4,7 @@
   <br>
   <h1>Erosion-CN</h1>
   <p>基于 <a href="https://github.com/forcequitOS/worse_query">worse_query</a> 的 iOS / iPadOS 系统配置与 MobileGestalt 研究工具箱（中英双语 · 防白苹果安全加固版）</p>
-  <p>支持 iOS / iPadOS 27.0 – 27.2 / 27.3 beta 1（完整支持）以及 iOS / iPadOS 26.x（部分支持）。</p>
+  <p>支持 iOS / iPadOS 27.0 – 27.4 beta（完整支持；27.3 beta 2+ 起自动切换 <a href="https://github.com/huami1314/splork">Splork (hotd0g)</a> 兼容通道）以及 iOS / iPadOS 26.x（部分支持）。</p>
   <p><strong>简体中文</strong> · <a href="./README_EN.md">English Documentation</a> · <a href="https://github.com/Kianuni/AppleFlow">AppleFlow 配套分流与排雷台</a> · <a href="https://github.com/Kianuni/AppleLens">AppleLens 观测与排障台</a> · <a href="https://lokeyink.com/">Lokey 纯离线零联网输入法</a></p>
   <p>
     <a href="https://github.com/Kianuni/Erosion-CN/releases/latest"><img alt="GitHub Releases" src="https://img.shields.io/github/v/release/Kianuni/Erosion-CN?style=flat-square&color=CF7D46&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC"></a>
@@ -23,7 +23,7 @@
 ---
 
 > [!WARNING]
-> **系统版本重要提醒（2026-12-16 更新）**：苹果已自 **`iOS / iPadOS 27.3 beta 2`（Build `24C5049d`）** 起直至 **`iOS / iPadOS 27.3 正式版`（Build `24C69`）** 彻底封堵 `worse_query` 沙盒漏洞——升级后将无法读写 `MobileGestalt`，已生效的修改会被系统重置，且国行（`CH/A`）在 `27.3 正式版` 已切换为本土千问 AI 策略。**当前最高仅支持至 `27.3 beta 1`**，强烈建议停留在 **`iOS 27.2.1`**（功能最完整）并关闭系统自动更新。
+> **系统版本重要提醒（2026-12-23 更新）**：苹果已自 **`iOS / iPadOS 27.3 beta 2`（Build `24C5049d`）** 起封堵 `worse_query` 沙盒漏洞。自 **`v1.0.12`** 起，Erosion-CN 集成 **[huami1314/Splork](https://github.com/huami1314/splork)**（基于 **[lostfnm/hotd0g](https://github.com/lostfnm/hotd0g)** 的 VoiceShortcuts 书签解析 + 单 App Group TOCTOU 通道），自动接管 `worse_query` 被封堵的 **`27.3 beta 2+` / `27.3 正式版` / `27.4 beta`** 以及 **`26.7.3+`**，继续支持 `MobileGestalt` 读取与安全写入。请务必保留侧载签名中的 `App Group` 权限；国行（`CH/A`）在 `27.3` 已切换本土千问 AI 策略的硬件限制仍存在，追求最完整 AI 功能仍建议 **`iOS 27.2.1`**。
 
 ## 项目简介
 
@@ -44,6 +44,7 @@
 - **Wi-Fi 局域网 HTTP 文件传输**：基于 `NWListener` + 随机 6 位 PIN Basic Auth（兼容留空或大小写用户名）+ 暗黑 WebUI，支持 64 KB 流式下载/上传、文件夹 `.zip` 打包（2 GB 上限）、重名自动顺延及 Safari / macOS 本地网络排障引导。
 - **开屏广告缓存精准锁死 & 文件管理器深度增强**：专属 `AdCacheBlockerView` 覆盖应用与 `AppGroup` 共享组（含单文件配置预览与 `.erosion_adlock` 防重建 `0555` 占位锁、文件浏览器长按收藏自定义路径及生效边界提醒），配合子目录递归搜索（500 条）、Top 100 最大文件分析、最近访问 15 条目录、剪贴板路径直达与 POSIX `chmod` 权限编辑器。
 - **容器缓存清理提速与选择菜单**：`.userInitiated` + POSIX `fstatat` 极速扫描、拒绝容器去重缓存、实时进度/停止按钮与「全选 / 反选 / 清空已选」菜单。
+- **`iOS 27.3+ / 27.4 beta` Splork (hotd0g) 兼容通道（`v1.0.12`）**：自动识别 `worse_query` 被封堵的系统版本（`27.3 beta 2+`、`27.3 正式版 / 27.3.x`、`27.4 beta` 及 `26.7.3+`）并切换至兼容通道，继续支持 `MobileGestalt` 读写以及 `/var/mobile` 下的应用数据、共享组与媒体目录操作（`27.0 – 27.2.1` 与 `27.3 beta 1` 保持原 `worse_query` 通道）。
 - **`iOS 27.3 beta 2+` 漏洞封堵哨兵与 `27.3 beta 1` 提醒**：精确区分 `27.3 beta 1` (`24C503*`) 与 `27.3 beta 2+` (`24C504*`+ / `26.7.3+`)，主页顶部与沙盒报错提供明确引导而不强退应用。
 
 > 📜 完整的技术改进说明与版本历史见 [CHANGELOG.md](./CHANGELOG.md)，各版本发布说明见 [Releases](https://github.com/Kianuni/Erosion-CN/releases)。  
@@ -57,9 +58,12 @@
 > [!IMPORTANT]
 > 操作前请务必通过电脑完整备份设备重要数据！修改系统底层配置存在潜在风险，仅供安全研究与学习交流，请仅在本人持有的设备上使用并自行承担风险。
 
-- **iOS / iPadOS 27.0 – 27.2.1**、**27.3 beta 1**（完整支持所有功能，包括 `MobileGestalt` 读取与安全写入）
-  - ⚠️ **`27.3 beta 1` 国行生成式功能限制**：写入与绝大多数功能正常，但国行（`CH/A`）硬件上**照片「高质量消除 / 扩图 / 重构」、相机 `SIRI` 等生成式云端功能会被系统本地拦截**（日志：`Eligibility returned no CN region policy on a CH region code device`），改 `MobileGestalt` 无法绕过，详见 FAQ Q6「情况 C」。需要这些功能请留在 / 降回 `27.2.x`。
-- **iOS / iPadOS 26.0 – 26.7.2**（部分支持：可使用锁屏壁纸、拨号键盘美化、锁屏底部签名文字与部分容器浏览；受底层沙盒限制，iOS 26 不支持写入系统 `MobileGestalt`）
+- **iOS / iPadOS 27.0 – 27.2.1**、**27.3 beta 1**（`worse_query` 原生通道，完整支持所有功能，包括 `MobileGestalt` 读取与安全写入）
+- **iOS / iPadOS 27.3 beta 2+**、**27.3 正式版 / 27.3.x**、**27.4 beta**（自动切换 **Splork (hotd0g)** 兼容通道，支持 `MobileGestalt` 读写与 `/var/mobile` 应用数据、共享组及媒体目录访问；其他非 `MobileGestalt` 的 `/var/containers` 系统或安装包目录暂不支持）
+  - ⚠️ **签名要求**：侧载签名时请确保保留至少一个有效 `App Group` 权限（SideStore / AltStore / Feather / Sideloadly 等）。
+  - ⚠️ **LiveContainer**：`27.3+` 上当前活跃容器受保护，若需在 LiveContainer 内运行，请额外准备一个空的备用 `App Group`。
+  - ⚠️ **国行生成式功能限制（`27.3 beta 1` 及 `27.3 正式版`）**：写入与绝大多数功能正常，但国行（`CH/A`）硬件上**照片「高质量消除 / 扩图 / 重构」、相机 `SIRI` 等生成式云端功能会被系统本地拦截或切换为本土千问策略**（日志：`Eligibility returned no CN region policy on a CH region code device`），改 `MobileGestalt` 无法绕过，详见 FAQ Q6「情况 C」。需要这些功能请留在 / 降回 `27.2.x`。
+- **iOS / iPadOS 26.0 – 26.7.2**（部分支持：可使用锁屏壁纸、拨号键盘美化、锁屏底部签名文字与部分容器浏览；受底层沙盒限制，iOS 26 不支持写入系统 `MobileGestalt`）；**26.7.3+** 的沙盒访问同样自动切换至 Splork 通道。
 
 ---
 
@@ -160,7 +164,7 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
   - ⚠️ **附：若规则与 UDP 均已全通仍报 `Code=1009` 频率限流，请停止连续重试**：
     1. **本机缓存的冷却**：令牌端返回 `retry-after` 后，`privatecloudcomputed` 会缓存冷却期并在本机秒拒（日志 `Code=1009 "Rate-limited for token issuer based on retry-after header"`），**重启手机可清掉这一层**；
     2. **苹果服务器端的配额限流**：若重启后仍报 `Code=1009 "Rate limited"`（或万人共用机场节点高并发抢令牌），说明命中服务端频率配额，请停手等待数小时至约 24 小时自然恢复（期间端侧「快速」消除不受影响）。
-* **情况 C — `iOS 27.3 beta` 国行设备：四要素全对、网络也正常，依然报错（转圈或瞬间均可能）**：
+* **情况 C — `iOS 27.3 beta` / `27.3 正式版` 国行设备：四要素全对、网络也正常，依然报错（转圈或瞬间均可能）**：
   - **原因**：`27.3 beta 1` 新增了国行（`CH`）设备专属的 AI 策略分支。照片 App 的本地资格检查（`GenerativeFunctionsFoundation`）只要从任一来源识别到 `CH` 硬件，就会查询「国行 AI 策略」而非海外 PCC；在 `27.3 beta 1` 下因该策略尚未正式启用，于是**在发出任何云端请求前就本地拦截**（后续 `27.3 正式版` 对国行全面切换为本土千问策略并同步封堵了 `worse_query`）。日志特征：
     ```
     [GenerativeFunctionsFoundation:Eligibility] Eligibility returned no CN region policy on a CH region code device
@@ -168,7 +172,7 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
     该检查读取的并非 `MobileGestalt` 缓存中的 `RegionCode`（探针显示 `LL` 也会触发），推测直读主板 `SysCfg` 非缓存信息，**改 `MobileGestalt` 无法绕过**（⚠️ 切勿尝试注入非缓存键，会触发开机缓存重置）。已有多例实锤（[#13](https://github.com/Kianuni/Erosion-CN/issues/13)、[#22](https://github.com/Kianuni/Erosion-CN/issues/22)、[#28](https://github.com/Kianuni/Erosion-CN/issues/28)）。
   - **解决**：停留在 **`iOS 27.0 – 27.2.1`**（`27.2.1` 无此检查，已确认高质量消除正常；若苹果仍验证 `27.2.x` 且打算降级，降级前务必先在 Erosion 执行「一键恢复原厂」或「清除并重建缓存」并用电脑完整备份，`27.3` 备份无法直接恢复到 `27.2.1`）。Siri 聊天、写作工具、视觉智能（跑马灯，走 OpenAI / Google）等不依赖该检查的功能在 `27.3 beta 1` 不受影响。
 * **如何区分三种情况**：Mac 连接 iPhone 复现一次报错后执行 `sudo log collect --device --last 5m --output ~/Desktop/pcc.logarchive`，再用 `log show ~/Desktop/pcc.logarchive --style compact --predicate 'process == "privatecloudcomputed" OR process == "modelmanagerd" OR process == "Photos"' | grep -E "1009|Rate limited|region policy|InferenceError"` 过滤：出现 `1009` 为限流（情况 B），出现 `no CN region policy` 为情况 C。
-* **切勿盲目升级新版本**：底层 `worse_query` 写入漏洞仅支持至 **`iOS 27.0 – 27.2.1` 及 `iOS 27.3 beta 1`**（若准备降级/刷机，请务必先在 Erosion 内执行「一键恢复原厂」或「清除并重建缓存」后再刷机）。请关闭系统自动更新，**切勿升级至 `27.3 beta 2`、`27.3 正式版 (24C69)` 及后续版本**。
+* **升级与降级提醒**：`worse_query` 原生通道支持至 **`iOS 27.0 – 27.2.1` 及 `iOS 27.3 beta 1`**；自 **`v1.0.12`** 起，`27.3 beta 2+` / `27.3 正式版` / `27.4 beta` 会自动切换 **Splork (hotd0g)** 兼容通道继续读写 `MobileGestalt`，升级前仍建议先在 Erosion 内执行「一键恢复原厂」或「清除并重建缓存」并用电脑完整备份（若准备降级/刷机，更需先恢复原厂备份）。更高版本（如 `27.4` 后续 beta 或 `28`）仍可能再次变化，升级前请留意 Release Notes。
 
 ### Q7：自签证书 7 天过期、卸载重装 App 会导致修改失效或丢失原厂备份吗？
 * **都不会。** 所有修改均以原位覆盖方式持久化保存在系统缓存中，无需后台常驻，证书过期打不开或删除 App **完全不影响已生效的功能**。

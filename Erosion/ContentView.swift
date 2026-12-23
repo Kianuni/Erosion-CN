@@ -17,30 +17,14 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                if isWorseQueryPatchedOS() {
-                    Section {
-                        CompactAlert(
-                            title: Bi("当前系统不支持", "Unsupported iOS Version"),
-                            symbol: "exclamationmark.octagon.fill",
-                            text: Bi(
-                                "iOS 27.3 beta 2+（及 26.7.3+）已修复沙盒漏洞，最高支持至 iOS 27.3 beta 1（推荐 27.2.1）。",
-                                "iOS 27.3 beta 2+ (and 26.7.3+) patched the sandbox exploit. Supported up to iOS 27.3 beta 1 (27.2.1 recommended)."
-                            ),
-                            color: .red
-                        )
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    }
-                }
-
                 if isRunningInLiveContainer() {
                     Section {
                         CompactAlert(
                             title: Bi("运行于 LiveContainer", "Running in LiveContainer"),
                             symbol: "shippingbox.circle.fill",
                             text: Bi(
-                                "若遇到授权失败，请在 LiveContainer 设置中检查宿主 App Group，或改为独立侧载。",
-                                "If authorization fails, verify host App Group settings in LiveContainer or install standalone."
+                                "若遇到授权失败，请在 LiveContainer 设置中检查宿主 App Group，或改为独立侧载。iOS 27.3+ 需额外准备一个空的非活动 App Group（Splork 会保护 LiveContainer 当前活动容器）。",
+                                "If authorization fails, verify host App Group settings in LiveContainer or install standalone. On iOS 27.3+, Splork also needs an extra empty, non-active App Group (the active LiveContainer container is protected)."
                             ),
                             color: .orange
                         )
