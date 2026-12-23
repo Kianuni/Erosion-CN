@@ -151,6 +151,12 @@
     - **句柄生命周期与路径防呆加固**：统一 `/var` 与 `/private/var` 沙盒路径规范化与句柄引用计数保护，并对 `27.3+` 下不可达的非 `MobileGestalt` `/var/containers` 系统目录做即时友好提示；侧载签名仅需保留至少一个有效 `App Group` 权限（LiveContainer 环境在 `27.3+` 下需额外配置一个空备用 `App Group`）；
     - **开源致谢与文档同步**：设置页新增 `lostfnm — hotd0g` 与 `huami1314 — Splork` 致谢，并同步更新 `README.md`、`README_EN.md` 与 `USAGE_GUIDE.md`。
 
+28. **修复无可用 App Group 签名时的 `MobileGestalt` 闪退与异步授权优化（`v1.0.13`）**
+    - **修复未勾选「使用证书 Bundle ID」时的空数组闪退**：修复在 `iOS 27.3 / 27.3.1 / 27.4 beta` 下当侧载签名未提供可用 `App Group` 共享容器时，进入 `MobileGestalt` 页面触发 `-[__NSArray0 addObject:]` 异常导致的直接闪退；新增前置 `App Group` 容器可用性预检并弹出明确的重签指引（全能签 / 轻松签请勾选「使用证书 Bundle ID」后重签安装并卸载旧图标）；
+    - **`MobileGestalt` 后台异步授权与备份版本号显示（[#121](https://github.com/Kianuni/Erosion-CN/issues/121)）**：将 `MobileGestalt` 页面首次沙盒授权移至后台异步执行并展示非阻塞加载状态，避免阻塞主线程；顶部「原厂安全备份」栏直接展示已备份的系统构建号（如 `24C101`），方便更换 Bundle ID 重签后直观确认跨卸载金库备份状态；
+    - **新增菜鸟视频开屏广告缓存锁死规则（[#120](https://github.com/Kianuni/Erosion-CN/issues/120)）**：为菜鸟（`com.cainiao.cnwireless`）补充 `Library/Caches/com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache` 视频开屏缓存拦截目录；
+    - **同步内置 `AppleFlow v1.0.5` 双版本分流规则**：补充 4 条对 `< 27.3` 与 `27.3+` 双向零副作用的 PCC / 资格备用域，不默认代理 `gs-loc-cn.apple.com` 与 `bag.itunes.apple.com`。
+
 ---
 
 ## English
@@ -284,3 +290,9 @@
       4. **Show & Highlight in Folder**: Locating an item from Deep Search or Top 100 Largest Files now opens its parent folder and auto-scrolls to highlight the target entry;
     - **Handle Lifecycle & Path Boundary Guardrails**: Unified `/var` vs `/private/var` path canonicalization with handle reference-count protection, and added instant clear notices for non-`MobileGestalt` `/var/containers` paths on `27.3+`; sideload signing only requires keeping at least one valid `App Group` entitlement (LiveContainer on `27.3+` requires an extra empty fallback `App Group`);
     - **Credits & Documentation**: Added `lostfnm — hotd0g` and `huami1314 — Splork` to Settings → Credits, and updated `README.md`, `README_EN.md`, and `USAGE_GUIDE.md`.
+
+28. **Fixed Missing-App-Group Crash on `iOS 27.3+` & Async `MobileGestalt` Grant (`v1.0.13`)**
+    - **Fixed `-[__NSArray0 addObject:]` Crash When Signed Without Usable App Group**: Fixed an instant crash when opening `MobileGestalt` on `iOS 27.3 / 27.3.1 / 27.4 beta` under signatures lacking an openable `App Group` container (e.g., certificate signers without *Use Certificate Bundle ID* enabled); added a fast pre-flight container check and clear bilingual resigning instructions instead of crashing;
+    - **Off-Main-Thread `MobileGestalt` Grant & Backup Build Display ([#121](https://github.com/Kianuni/Erosion-CN/issues/121))**: Moved initial `MobileGestalt` sandbox authorization off the main thread with an inline non-blocking progress indicator, and displayed the backed-up OS build number (e.g., `24C101`) directly in the *Factory Backup* row;
+    - **Added Cainiao Video Splash Ad Cache Rule ([#120](https://github.com/Kianuni/Erosion-CN/issues/120))**: Added `Library/Caches/com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache` for Cainiao (`com.cainiao.cnwireless`);
+    - **Synced Built-in `AppleFlow v1.0.5` Routing Rules**: Added 4 zero-side-effect PCC / eligibility alias domains compatible across both `< 27.3` and `27.3+`.

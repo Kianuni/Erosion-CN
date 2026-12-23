@@ -27,6 +27,7 @@
 2. **方式二：手动下载 IPA 签名安装**  
    前往 [Releases 页面](https://github.com/Kianuni/Erosion-CN/releases/latest) 下载最新的 **`Erosion_v1.0.12_Bilingual.ipa`**，再使用 **SideStore / AltStore / Feather / Sideloadly / Impactor / iLoader** 配合个人 Apple ID 或带 App Group 权限的开发者证书签名安装：
    - 应用内置了运行时权限自动识别机制，可自动匹配签名工具重写后的 `group.*` 容器标识，请确保签名工具保留至少一个有效 `App Group` 权限；
+   - 若在 `iOS 27.3+` / `27.4 beta` 上使用 **全能签** 等 p12 证书工具重签安装，请先将签名工具升级至最新版本并勾选 **「使用证书 Bundle ID」**，确保签名中的 `application-identifier` 与实际安装 Bundle ID 一致，避免授权被拒；
    - 升级新版本时推荐直接**覆盖安装**；同时 `v0.8.0+` 已新增**系统级安全金库双重原厂备份**（带 `SHA-256` 摘要校验），即使因自签证书过期卸载重装应用，首次打开时也会自动从系统金库无损找回最初的原厂备份（同时支持在 `高级设置 → 导入外部原始备份` 手动导入留底的 `.plist`）。
 
 ---

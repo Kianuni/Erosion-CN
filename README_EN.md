@@ -117,7 +117,7 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
 
 ### Option B: Manual IPA Sideloading
 
-1. Download the latest `Erosion_v1.0.12_Bilingual.ipa` from [Releases](https://github.com/Kianuni/Erosion-CN/releases/latest).
+1. Download the latest `Erosion_v1.0.13_Bilingual.ipa` from [Releases](https://github.com/Kianuni/Erosion-CN/releases/latest).
 2. Sideload with any signing tool that preserves/injects an `App Group` entitlement (check the Home log on first launch to confirm `(wq) Active App Group:` is non-empty).
 3. If your device is not already in English, Erosion will automatically switch to English; you can also toggle languages manually at any time under **Settings (gear icon) → App Language**.
 

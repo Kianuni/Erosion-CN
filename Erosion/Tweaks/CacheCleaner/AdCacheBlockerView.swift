@@ -1209,7 +1209,8 @@ struct AdCacheBlockerView: View {
             ("Library/Caches/DoubanAdCache", "豆瓣开屏广告", "Douban Ad Cache")
         ],
         "com.cainiao.cnwireless": [
-            ("Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache", "菜鸟开屏广告缓存 (CNLaunchSplash)", "Cainiao Launch Splash Cache")
+            ("Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache", "菜鸟开屏广告缓存 (CNLaunchSplash)", "Cainiao Launch Splash Cache"),
+            ("Library/Caches/com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache", "菜鸟视频开屏广告缓存 (CNLaunchSplashVideo)", "Cainiao Launch Splash Video Cache")
         ]
     ]
 
