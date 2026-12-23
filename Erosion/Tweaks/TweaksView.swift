@@ -15,6 +15,7 @@ struct TweaksView: View {
                 Section {
                     NavigationLink("自定义锁屏壁纸", destination: PosterBoardView())
                     NavigationLink("拨号键盘美化", destination: KeypadView())
+                    NavigationLink(Bi("原生铃声与桌面布局快照", "Custom Ringtones & Icon Layouts"), destination: MediaAndSpringBoardView())
                 } header: {
                     HeaderLabel("外观与桌面定制", symbol: "paintbrush")
                 }
@@ -41,6 +42,7 @@ struct TweaksView: View {
                 }
 
                 Section {
+                    NavigationLink(Bi("Apple 智能准入联检与报告解读", "AI Geo Tri-Check & Report Decoder"), destination: AppleIntelligenceDiagView())
                     NavigationLink(Bi("电池寿命与温控统计", "Battery & Thermal Telemetry"), destination: PowerTelemetryView())
                     NavigationLink(Bi("崩溃与杀后台日志", "Crash & Jetsam Logs"), destination: CrashDiagnosticsView())
                     NavigationLink(Bi("共享组分流规则导出", "Routing Rules & AppGroup Export"), destination: AppGroupHubView())

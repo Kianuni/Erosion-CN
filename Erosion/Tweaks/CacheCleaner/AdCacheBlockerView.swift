@@ -1065,6 +1065,7 @@ struct AdCacheBlockerView: View {
     @State private var previewTarget: AdFilePreviewTarget?
     @State private var showAddCustomSheet = false
     @State private var showWhitelistSheet = false
+    @State private var showSmartSnifferSheet = false
     @State private var whitelistRulesCount = AdWhitelistStore.shared.rulesSnapshot().count
 
     private static var isEn: Bool { LocalizationManager.isEnglish }
@@ -1755,6 +1756,13 @@ struct AdCacheBlockerView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
+                    showSmartSnifferSheet = true
+                } label: {
+                    ToolbarLabel(Self.isEn ? "Sniff" : "嗅探", symbol: "sparkle.magnifyingglass")
+                }
+                .disabled(isOperating)
+
+                Button {
                     showWhitelistSheet = true
                 } label: {
                     ToolbarLabel(Self.isEn ? "Whitelist" : "白名单", symbol: "checkmark.shield")
@@ -1794,6 +1802,16 @@ struct AdCacheBlockerView: View {
         }
         .sheet(isPresented: $showWhitelistSheet) {
             AdWhitelistManagerSheet(initialContainers: discoveredContainerOptions)
+        }
+        .sheet(isPresented: $showSmartSnifferSheet) {
+            AdSmartSnifferSheet(
+                existingCanonicalPaths: Set(allEntries.flatMap { $0.items.map { AdCustomWatchStore.canonicalVarPath($0.fullPath) } }),
+                onRulesMutated: {
+                    if !isScanning && !isOperating {
+                        scanAdFolders()
+                    }
+                }
+            )
         }
         .onReceive(NotificationCenter.default.publisher(for: AdCustomWatchStore.didChangeNotification)) { _ in
             if !isScanning && !isOperating {
@@ -2751,6 +2769,29 @@ struct AdCacheBlockerView: View {
     }
 
     // MARK: - Anti-Recreate Lock (0555 + 0444 Sentinel / 0444 File) & Unlock
+
+    static func lockCustomPathImmediately(fullPath: String, containerURL: URL) -> Bool {
+        var st = stat()
+        guard lstat(fullPath, &st) == 0 else { return false }
+        let isDir = (st.st_mode & S_IFMT) == S_IFDIR
+        let mode = Int(st.st_mode) & 0o777
+        let canon = AdCustomWatchStore.canonicalVarPath(fullPath)
+        let dummy = AdCacheFolderItem(
+            id: canon,
+            fullPath: fullPath,
+            relativePath: URL(fileURLWithPath: fullPath).lastPathComponent,
+            sdkNameZH: "自定义嗅探目标",
+            sdkNameEN: "Sniffed Target",
+            isDirectory: isDir,
+            isCustomRule: true,
+            isContainerWhitelisted: false,
+            isPathWhitelisted: false,
+            cachedBytes: 0,
+            posixMode: mode,
+            hasSentinelLock: false
+        )
+        return setAdTargetLocked(item: dummy, containerURL: containerURL, locked: true).ok
+    }
 
     private static func setAdTargetLocked(
         item: AdCacheFolderItem,

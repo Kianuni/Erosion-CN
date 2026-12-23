@@ -157,6 +157,14 @@
     - **新增菜鸟视频开屏广告缓存锁死规则（[#120](https://github.com/Kianuni/Erosion-CN/issues/120)）**：为菜鸟（`com.cainiao.cnwireless`）补充 `Library/Caches/com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache` 视频开屏缓存拦截目录；
     - **同步内置 `AppleFlow v1.0.5` 双版本分流规则**：补充 4 条对 `< 27.3` 与 `27.3+` 双向零副作用的 PCC / 资格备用域，不默认代理 `gs-loc-cn.apple.com` 与 `bag.itunes.apple.com`。
 
+29. **新增免电脑直写原生铃声、桌面布局快照、开屏广告 SDK 自动嗅探、深水区安全瘦身与 Apple 智能准入联检（`v1.0.14`）**
+    - **免电脑直写原生自定义铃声与桌面布局快照（`MediaAndSpringBoardView`）**：
+      1. **原生铃声制作与直写**：支持导入任意音频或视频（`MP3` / `M4A` / `WAV` / `FLAC` / `MP4` / `MOV`），端侧自动裁剪转码为标准 `AAC (.m4r <= 38s)` 并直写注册至 `/var/mobile/Media/iTunes_Control/iTunes/Ringtones.plist`，支持内置试听、导出与移除；
+      2. **主屏幕图标布局多套快照**：支持将 `/var/mobile/Library/SpringBoard/IconState.plist`（含桌面分页、文件夹与 Dock 排列）保存为多套带 `SHA-256` 校验的本地快照，切换前自动备份当前桌面并原位写回；并在文件浏览新增 `/var/mobile/Media` 与 `/var/mobile/Library` 直达入口；
+    - **开屏广告 SDK 自动嗅探器与跨机规则 JSON 导入导出（`AdSmartSnifferSheet`）**：扫描第三方应用与共享组中尚未收录的开屏广告 SDK 目录及无扩展名图片/视频素材（`WebP` / `JPEG` / `PNG` / `GIF` / `MP4` 魔数校验），支持预览样本图确认后一键加入监控并锁死，同时支持导出/导入跨设备通用的 `Bundle ID + 相对路径` 规则 JSON；
+    - **国民应用深水区精准安全瘦身（`DeepAppSlimmingSectionView`）**：在容器缓存清理中新增「深水区专清」模式，定向清理微信小程序离线包与视频号流缓存、Telegram 群组已缓存流媒体、抖音/小红书/B 站/QQ 在线视频缓冲与 H5 离线热更包，硬编码跳过全部 `.sqlite` / `.db` / `WCDB` 聊天数据库、登录态与本地草稿箱；
+    - **Apple 智能准入网关国家码实测与报告离线解读（`AppleIntelligenceDiagView`）**：本机实时核验 `MobileGestalt` 准入与冲突开关，按需实测苹果 `gspe1-ssl.ls.apple.com/pep/gcc` 判定国家码、国内直连全局代理泄漏、ChatGPT 出口与 PCC 握手延迟，并内置 `Apple_Intelligence_Report.json` 纯离线解析器（统计端侧本地推理与 Apple PCC 云端推理明细）。
+
 ---
 
 ## English
@@ -296,3 +304,11 @@
     - **Off-Main-Thread `MobileGestalt` Grant & Backup Build Display ([#121](https://github.com/Kianuni/Erosion-CN/issues/121))**: Moved initial `MobileGestalt` sandbox authorization off the main thread with an inline non-blocking progress indicator, and displayed the backed-up OS build number (e.g., `24C101`) directly in the *Factory Backup* row;
     - **Added Cainiao Video Splash Ad Cache Rule ([#120](https://github.com/Kianuni/Erosion-CN/issues/120))**: Added `Library/Caches/com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache` for Cainiao (`com.cainiao.cnwireless`);
     - **Synced Built-in `AppleFlow v1.0.5` Routing Rules**: Added 4 zero-side-effect PCC / eligibility alias domains compatible across both `< 27.3` and `27.3+`.
+
+29. **Added Direct Custom Ringtone Maker, Home-Screen Layout Snapshots, Smart Ad SDK Sniffer, Deep App Slimming & AI Geo Tri-Check (`v1.0.14`)**
+    - **Direct Custom Ringtones & SpringBoard Layout Snapshots (`MediaAndSpringBoardView`)**:
+      1. **PC-Free Native Ringtone Maker**: Imports audio or video (`MP3` / `M4A` / `WAV` / `FLAC` / `MP4` / `MOV`), trims and encodes to Apple `AAC (.m4r <= 38s)` on device, and registers directly into `/var/mobile/Media/iTunes_Control/iTunes/Ringtones.plist` with built-in playback, export, and removal;
+      2. **Home-Screen Icon Layout Snapshots**: Saves multiple `SHA-256`-verified `IconState.plist` layouts with automatic pre-switch backup and in-place restoration, plus quick-access links to `/var/mobile/Media` and `/var/mobile/Library` in File Browser;
+    - **Smart Splash-Ad SDK Sniffer & Portable Rule JSON (`AdSmartSnifferSheet`)**: Scans third-party containers for unrecorded splash SDK folders and extensionless `WebP` / `JPEG` / `PNG` / `GIF` / `MP4` ad assets via magic-byte headers, supports inline sample-image preview, one-tap watch+lock, and cross-device portable JSON export/import;
+    - **Targeted Deep App Slimming (`DeepAppSlimmingSectionView`)**: Added a *Deep App Slimming* mode inside Cache Cleaner targeting WeChat Mini-Program bundles & Channels stream caches, Telegram cached cloud media, and Douyin/TikTok/Xiaohongshu/Bilibili/QQ video buffers & Gecko H5 bundles while strictly excluding all `.sqlite` / `.db` / `WCDB` chat databases, login tokens, and user drafts;
+    - **On-Device Apple Intelligence Geo Tri-Check & Offline Report Decoder (`AppleIntelligenceDiagView`)**: Combines live `MobileGestalt` baseline checks, on-demand `gspe1-ssl.ls.apple.com/pep/gcc` country-code verification, Global-Proxy leak detection, ChatGPT/PCC handshake probes, and an offline `Apple_Intelligence_Report.json` reader distinguishing On-Device vs Apple PCC invocations.

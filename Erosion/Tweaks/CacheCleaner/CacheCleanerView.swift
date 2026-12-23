@@ -43,8 +43,24 @@ private final class ScanCancellationFlag: @unchecked Sendable {
     }
 }
 
+private enum CacheCleanTabMode: String, CaseIterable, Identifiable {
+    case standard
+    case deepSlim
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .standard:
+            return Bi("通用缓存 (Caches / tmp)", "Standard Caches")
+        case .deepSlim:
+            return Bi("深水区专清 (微信/TG/视频)", "Deep App Slimming")
+        }
+    }
+}
+
 struct CacheCleanerView: View {
     @ObservedObject private var langMgr = LocalizationManager.shared
+    @State private var tabMode: CacheCleanTabMode = .standard
     @State private var isScanning = false
     @State private var isStopping = false
     @State private var isCleaning = false
@@ -108,6 +124,20 @@ struct CacheCleanerView: View {
 
     var body: some View {
         List {
+            Section {
+                Picker(Bi("清理模式", "Mode"), selection: $tabMode) {
+                    ForEach(CacheCleanTabMode.allCases) { item in
+                        Text(item.title).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                .listRowBackground(Color.clear)
+            }
+
+            if tabMode == .deepSlim {
+                DeepAppSlimmingSectionView(totalFreedBytesHistory: $totalFreedBytesHistory)
+            } else {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .top, spacing: 8) {
@@ -326,6 +356,7 @@ struct CacheCleanerView: View {
                     }
                     .disabled(isScanning || isCleaning || entries.isEmpty)
                 }
+            }
             }
         }
         .navigationTitle("容器缓存清理")

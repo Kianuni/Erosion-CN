@@ -22,6 +22,8 @@ enum FSURL {
     static var appPlugins = URL(fileURLWithPath: "/var/mobile/Containers/Data/PluginKitPlugin")
     static var appGroup = URL(fileURLWithPath: "/var/mobile/Containers/Shared/AppGroup")
     static var systemData = URL(fileURLWithPath: "/var/containers/Data/System")
+    static var mobileMedia = URL(fileURLWithPath: "/private/var/mobile/Media")
+    static var mobileLibrary = URL(fileURLWithPath: "/private/var/mobile/Library")
 }
 
 private struct GoToPathTarget: Identifiable, Hashable {
@@ -105,6 +107,8 @@ struct FMRootView: View {
                 }
                 
                 Section {
+                    NavigationLink(Bi("媒体与铃声库 (/var/mobile/Media)", "Media & Ringtones (/var/mobile/Media)"), destination: FileBrowserView(path: FSURL.mobileMedia, shouldGrant: true))
+                    NavigationLink(Bi("用户资源库 (/var/mobile/Library)", "Mobile Library (/var/mobile/Library)"), destination: FileBrowserView(path: FSURL.mobileLibrary, shouldGrant: true))
                     NavigationLink("守护进程容器 (Daemon)", destination: FileBrowserView(path: FSURL.internalDaemons, isContainer: true))
                     NavigationLink("系统数据容器 (System)", destination: FileBrowserView(path: FSURL.systemData, isContainer: true))
                     NavigationLink("系统共享组容器 (SystemGroup)", destination: FileBrowserView(path: FSURL.sysGroup, isContainer: true))
