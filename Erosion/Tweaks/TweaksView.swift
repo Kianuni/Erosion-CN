@@ -16,6 +16,7 @@ struct TweaksView: View {
                     NavigationLink("自定义锁屏壁纸", destination: PosterBoardView())
                     NavigationLink("拨号键盘美化", destination: KeypadView())
                     NavigationLink(Bi("原生铃声与桌面布局快照", "Custom Ringtones & Icon Layouts"), destination: MediaAndSpringBoardView())
+                    NavigationLink(Bi("液态玻璃与帧率浮窗", "Liquid Glass & Metal HUD"), destination: GlobalPreferencesView())
                 } header: {
                     HeaderLabel("外观与桌面定制", symbol: "paintbrush")
                 }

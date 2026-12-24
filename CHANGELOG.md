@@ -165,6 +165,13 @@
     - **国民应用深水区精准安全瘦身（`DeepAppSlimmingSectionView`）**：在容器缓存清理中新增「深水区专清」模式，定向清理微信小程序离线包与视频号流缓存、Telegram 群组已缓存流媒体、抖音/小红书/B 站/QQ 在线视频缓冲与 H5 离线热更包，硬编码跳过全部 `.sqlite` / `.db` / `WCDB` 聊天数据库、登录态与本地草稿箱；
     - **Apple 智能准入网关国家码实测与报告离线解读（`AppleIntelligenceDiagView`）**：本机实时核验 `MobileGestalt` 准入与冲突开关，按需实测苹果 `gspe1-ssl.ls.apple.com/pep/gcc` 判定国家码、国内直连全局代理泄漏、ChatGPT 出口与 PCC 握手延迟，并内置 `Apple_Intelligence_Report.json` 纯离线解析器（统计端侧本地推理与 Apple PCC 云端推理明细）。
 
+30. **新增液态玻璃细粒度微调与原生 Metal 帧率悬浮窗、适配 `iOS 27.2+` 容器 `identity` 扩展属性加速（`v1.0.15`）**
+    - **安全精选版全局视觉与 Metal FPS 悬浮窗（`GlobalPreferencesView`）**：
+      1. **全局原生 Metal 性能 HUD（`MetalForceHudEnabled`）**：支持免电脑在任意游戏与 Metal 渲染应用右上角开启实时帧率（FPS）、帧耗时曲线与 GPU 显存监控浮窗；
+      2. **液态玻璃（Liquid Glass）与桌面状态栏克制微调**：支持单独关闭玻璃高光随动反射、外缘折射变形、玻璃 HDR 高亮提亮（修复上游反转逻辑失效问题）、底部玻璃 Dock、锁屏时钟/按钮玻璃材质，以及关闭解锁飞入动画、桌面时钟秒针、左上角返回角标与低电量打断弹窗（剔除 RTL 镜像反转与永久禁锁屏等高危易误触项）；
+      3. **原位二进制刷盘与初始备份**：保留 `.GlobalPreferences.plist` 原生二进制格式与 `CFBoolean` 类型，首次读取自动生成带 `SHA-256` 校验的初始备份并采用 `writeFileAtomically` 原位安全写回；
+    - **`iOS 27.2+` 容器 `xattr` 快速识别优化（`InfoHelpers.swift`）**：兼容 `iOS 27.2+` 新增的 `com.apple.containermanager.identity` 多行扩展属性解析，在回退读取 `.metadata.plist` 前直接命中容器标识符，提升共享组与扩展容器扫描速度。
+
 ---
 
 ## English
@@ -312,3 +319,10 @@
     - **Smart Splash-Ad SDK Sniffer & Portable Rule JSON (`AdSmartSnifferSheet`)**: Scans third-party containers for unrecorded splash SDK folders and extensionless `WebP` / `JPEG` / `PNG` / `GIF` / `MP4` ad assets via magic-byte headers, supports inline sample-image preview, one-tap watch+lock, and cross-device portable JSON export/import;
     - **Targeted Deep App Slimming (`DeepAppSlimmingSectionView`)**: Added a *Deep App Slimming* mode inside Cache Cleaner targeting WeChat Mini-Program bundles & Channels stream caches, Telegram cached cloud media, and Douyin/TikTok/Xiaohongshu/Bilibili/QQ video buffers & Gecko H5 bundles while strictly excluding all `.sqlite` / `.db` / `WCDB` chat databases, login tokens, and user drafts;
     - **On-Device Apple Intelligence Geo Tri-Check & Offline Report Decoder (`AppleIntelligenceDiagView`)**: Combines live `MobileGestalt` baseline checks, on-demand `gspe1-ssl.ls.apple.com/pep/gcc` country-code verification, Global-Proxy leak detection, ChatGPT/PCC handshake probes, and an offline `Apple_Intelligence_Report.json` reader distinguishing On-Device vs Apple PCC invocations.
+
+30. **Added Fine-Grained Liquid Glass & Metal Performance HUD Tweaks and `iOS 27.2+` Container `identity` xattr Fast Path (`v1.0.15`)**
+    - **Safety-Hardened Global Visual & Metal HUD Editor (`GlobalPreferencesView`)**:
+      1. **Global Metal Performance HUD (`MetalForceHudEnabled`)**: Enables Apple's native live FPS, frame-time graph, and GPU memory overlay in Metal games and apps without a Mac or Xcode;
+      2. **Curated Liquid Glass & SpringBoard Controls**: Fine-grained toggles for glass specular motion, outer refraction, glass HDR highlights (fixing upstream's inverted boolean bug), glass Dock, Lock-Screen glass clock/buttons, unlock fly-in animation, Clock icon second hand, status-bar back breadcrumbs, and low-battery popup suppression (excluding hazardous RTL mirroring and permanent lock-disable flags);
+      3. **Binary Plist Fidelity & In-Place Atomic Write**: Preserves native binary plist format and `CFBoolean` types with `SHA-256` initial backup, readback verification, and `writeFileAtomically` in-place writes;
+    - **Faster `iOS 27.2+` Container ID Lookup (`InfoHelpers.swift`)**: Added parsing for `com.apple.containermanager.identity` extended attributes on `iOS 27.2+` prior to `.metadata.plist` fallback.

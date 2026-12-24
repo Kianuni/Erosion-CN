@@ -61,12 +61,31 @@ func getBIDFromXattr(_ url: URL) -> String? {
     var buf = [CChar](repeating: 0, count: 512)
     let len = getxattr(url.path, "com.apple.containermanager.identifier", &buf, 511, 0, XATTR_NOFOLLOW)
     if len >= 0 {
-        let bid = String(cString: buf)
+        let bid = String(cString: buf).trimmingCharacters(in: .whitespacesAndNewlines)
         if !bid.isEmpty {
             xattrBIDCacheLock.lock()
             xattrBIDCache[normKey] = bid
             xattrBIDCacheLock.unlock()
             return bid
+        }
+    }
+
+    // iOS 27.2+ switched container xattr to multi-line com.apple.containermanager.identity ("... \nidentifier: <id>")
+    var idBuf = [CChar](repeating: 0, count: 1024)
+    let idLen = getxattr(url.path, "com.apple.containermanager.identity", &idBuf, 1023, 0, XATTR_NOFOLLOW)
+    if idLen > 0 {
+        let rawIdentity = String(cString: idBuf)
+        for line in rawIdentity.split(whereSeparator: \.isNewline).reversed() {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("identifier:") {
+                let parsed = trimmed.dropFirst("identifier:".count).trimmingCharacters(in: .whitespaces)
+                if !parsed.isEmpty {
+                    xattrBIDCacheLock.lock()
+                    xattrBIDCache[normKey] = parsed
+                    xattrBIDCacheLock.unlock()
+                    return parsed
+                }
+            }
         }
     }
 
