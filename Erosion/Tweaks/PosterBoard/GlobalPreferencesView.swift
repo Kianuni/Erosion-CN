@@ -53,8 +53,8 @@ struct GlobalPreferencesView: View {
             key: "MetalForceHudEnabled",
             titleZH: "全局 Metal 实时帧率与显存悬浮窗",
             titleEN: "Global Metal Performance HUD",
-            subtitleZH: "免电脑在游戏与 Metal 渲染应用右上角显示实时 FPS、帧耗时与 GPU 显存",
-            subtitleEN: "Shows live FPS graph, frame time, and GPU memory overlay in Metal apps/games",
+            subtitleZH: "在侧载自签与 TestFlight 的 Metal 游戏、模拟器及应用右上角显示实时 FPS、帧耗时与 GPU 显存",
+            subtitleEN: "Shows live FPS graph, frame time, and GPU memory overlay in sideloaded or TestFlight Metal games/apps",
             activeBoolValue: true
         )
     ]
@@ -240,6 +240,11 @@ struct GlobalPreferencesView: View {
                 }
             } header: {
                 HeaderLabel(Bi("游戏与渲染帧率监控", "Frame Rate & GPU HUD"), symbol: "gauge.with.dots.needle.67percent")
+            } footer: {
+                Text(Bi(
+                    "零售版 iOS 仅对侧载（开发者签名）与 TestFlight 的 Metal 应用放行该浮窗；系统自带应用与 App Store 加密正式包默认不显示，后者需连接过一次 Xcode 挂载「设置 > 开发者 > Show Graphics HUD」。",
+                    "On retail iOS, CAMetalLayer renders this HUD only on sideloaded (developer-signed) and TestFlight Metal apps; stock apps and App Store release binaries suppress it unless Settings > Developer > Show Graphics HUD is mounted via Xcode."
+                ))
             }
 
             Section {

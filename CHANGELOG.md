@@ -167,7 +167,7 @@
 
 30. **新增液态玻璃细粒度微调与原生 Metal 帧率悬浮窗、适配 `iOS 27.2+` 容器 `identity` 扩展属性加速（`v1.0.15`）**
     - **安全精选版全局视觉与 Metal FPS 悬浮窗（`GlobalPreferencesView`）**：
-      1. **全局原生 Metal 性能 HUD（`MetalForceHudEnabled`）**：支持免电脑在任意游戏与 Metal 渲染应用右上角开启实时帧率（FPS）、帧耗时曲线与 GPU 显存监控浮窗；
+      1. **全局原生 Metal 性能 HUD（`MetalForceHudEnabled`）**：支持免电脑在侧载（开发者签名）与 TestFlight 的 Metal 游戏、模拟器及应用右上角开启实时帧率（FPS）、帧耗时曲线与 GPU 显存监控浮窗（注：零售版 iOS 的 `CAMetalLayer` 仅对开发者签名与 TestFlight 应用渲染该浮窗，系统自带应用与 App Store 加密正式包会被系统默认屏蔽；若需在 App Store 正式版游戏上显示，仍需连接过一次 Xcode 挂载「设置 > 开发者 > Show Graphics HUD」，本工具不改动会破坏 Apple 智能可用性的 `InternalInstall` 标志）；
       2. **液态玻璃（Liquid Glass）与桌面状态栏克制微调**：支持单独关闭玻璃高光随动反射、外缘折射变形、玻璃 HDR 高亮提亮（修复上游反转逻辑失效问题）、底部玻璃 Dock、锁屏时钟/按钮玻璃材质，以及关闭解锁飞入动画、桌面时钟秒针、左上角返回角标与低电量打断弹窗（剔除 RTL 镜像反转与永久禁锁屏等高危易误触项）；
       3. **原位二进制刷盘与初始备份**：保留 `.GlobalPreferences.plist` 原生二进制格式与 `CFBoolean` 类型，首次读取自动生成带 `SHA-256` 校验的初始备份并采用 `writeFileAtomically` 原位安全写回；
     - **`iOS 27.2+` 容器 `xattr` 快速识别优化（`InfoHelpers.swift`）**：兼容 `iOS 27.2+` 新增的 `com.apple.containermanager.identity` 多行扩展属性解析，在回退读取 `.metadata.plist` 前直接命中容器标识符，提升共享组与扩展容器扫描速度。
@@ -335,7 +335,7 @@
 
 30. **Added Fine-Grained Liquid Glass & Metal Performance HUD Tweaks and `iOS 27.2+` Container `identity` xattr Fast Path (`v1.0.15`)**
     - **Safety-Hardened Global Visual & Metal HUD Editor (`GlobalPreferencesView`)**:
-      1. **Global Metal Performance HUD (`MetalForceHudEnabled`)**: Enables Apple's native live FPS, frame-time graph, and GPU memory overlay in Metal games and apps without a Mac or Xcode;
+      1. **Global Metal Performance HUD (`MetalForceHudEnabled`)**: Enables Apple's native live FPS, frame-time graph, and GPU memory overlay in sideloaded (developer-signed) and TestFlight Metal games, emulators, and apps without a Mac (note: on retail iOS, `CAMetalLayer` suppresses this HUD on stock apps and App Store encrypted production binaries unless `Settings > Developer > Show Graphics HUD` is mounted via Xcode; `InternalInstall` is intentionally left untouched so Apple Intelligence remains intact);
       2. **Curated Liquid Glass & SpringBoard Controls**: Fine-grained toggles for glass specular motion, outer refraction, glass HDR highlights (fixing upstream's inverted boolean bug), glass Dock, Lock-Screen glass clock/buttons, unlock fly-in animation, Clock icon second hand, status-bar back breadcrumbs, and low-battery popup suppression (excluding hazardous RTL mirroring and permanent lock-disable flags);
       3. **Binary Plist Fidelity & In-Place Atomic Write**: Preserves native binary plist format and `CFBoolean` types with `SHA-256` initial backup, readback verification, and `writeFileAtomically` in-place writes;
     - **Faster `iOS 27.2+` Container ID Lookup (`InfoHelpers.swift`)**: Added parsing for `com.apple.containermanager.identity` extended attributes on `iOS 27.2+` prior to `.metadata.plist` fallback.

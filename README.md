@@ -38,8 +38,10 @@
 - **国行底层限制解除**：FaceTime 音频、境外 eSIM、「无线局域网」显示为「Wi-Fi」。
 - **实用工具**：APFS `clonefile()` 零空间应用暂存舱（五重防呆）、Wi-Fi 局域网 HTTP 文件传输、文件夹深度搜索与最大 100 文件分析、POSIX `chmod` 权限修改、POSIX 极速缓存清理、跨容器文件浏览、语音备忘录无损导出、电池与崩溃诊断，以及配合 [AppleFlow](https://github.com/Kianuni/AppleFlow) 的分流规则一键导出。
 
-### `v1.0.0 – v1.0.3` 核心新特性
+### `v1.0.0 - v1.0.19` 核心新特性
 
+- **液态玻璃视觉微调与 Metal 帧率悬浮窗（`v1.0.15 - v1.0.19`）**：原位二进制读写 `.GlobalPreferences.plist`（含 `SHA-256` 初始备份），支持单独关闭主屏幕底部 Dock 玻璃材质、锁屏时钟/快捷按钮玻璃材质、玻璃边缘反光与外缘折射、玻璃 HDR 高亮及解锁飞入动画，点击「应用」并注销（Respring）即可生效；同时提供 `MetalForceHudEnabled` 帧率显存浮窗开关（注：零售版 iOS 仅对侧载自签与 TestFlight 的 Metal 游戏、模拟器及应用显示该浮窗，系统自带与 App Store 加密正式包默认被系统屏蔽，后者需连过一次 Xcode 在「设置 > 开发者 > Show Graphics HUD」中开启）。
+- **免电脑直写原生铃声、桌面布局快照、开屏广告嗅探与缓存专清（`v1.0.14 - v1.0.19`）**：支持导入音视频端侧转码直写原生来电铃声、多套主屏幕图标布局 `IconState.plist` 快照备份切换、第三方应用开屏广告 SDK 目录魔数嗅探与跨机 JSON 规则导入导出、社交短视频应用大体积缓存定向清理，以及本机 Apple 智能准入网关国家码实测与 `Apple_Intelligence_Report.json` 离线解析（`iOS 26.0 - 27.4 beta` 按路径自动混合路由）。
 - **APFS `clonefile()` 零空间应用换签 / 重装暂存舱（含内置使用说明）**：五重防呆护栏（`embedded.mobileprovision` 24 小时到期预警、10 秒活跃 SQLite WAL 写入锁拦截、只克隆不移动 `clonefile()` + 微信 MD5 账号识别、`manifest.json` 项数校验、`.erosion_pre_restore_bak` 原子回滚 + 跨 Bundle ID 偏好适配 + 暂存舱保留 + 主页常驻防误删横幅）与交互式分步教程 (`APFSVaultGuideSheet`)。
 - **Wi-Fi 局域网 HTTP 文件传输**：基于 `NWListener` + 随机 6 位 PIN Basic Auth（兼容留空或大小写用户名）+ 暗黑 WebUI，支持 64 KB 流式下载/上传、文件夹 `.zip` 打包（2 GB 上限）、重名自动顺延及 Safari / macOS 本地网络排障引导。
 - **开屏广告缓存精准锁死 & 文件管理器深度增强**：专属 `AdCacheBlockerView` 覆盖应用与 `AppGroup` 共享组（含单文件配置预览与 `.erosion_adlock` 防重建 `0555` 占位锁、文件浏览器长按收藏自定义路径及生效边界提醒），配合子目录递归搜索（500 条）、Top 100 最大文件分析、最近访问 15 条目录、剪贴板路径直达与 POSIX `chmod` 权限编辑器。
