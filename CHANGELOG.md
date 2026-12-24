@@ -172,6 +172,10 @@
       3. **原位二进制刷盘与初始备份**：保留 `.GlobalPreferences.plist` 原生二进制格式与 `CFBoolean` 类型，首次读取自动生成带 `SHA-256` 校验的初始备份并采用 `writeFileAtomically` 原位安全写回；
     - **`iOS 27.2+` 容器 `xattr` 快速识别优化（`InfoHelpers.swift`）**：兼容 `iOS 27.2+` 新增的 `com.apple.containermanager.identity` 多行扩展属性解析，在回退读取 `.metadata.plist` 前直接命中容器标识符，提升共享组与扩展容器扫描速度。
 
+31. **适配 `iOS 26.0 - 27.2.1` 按路径混合沙盒路由，打通全版本液态玻璃/帧率浮窗、原生铃声直写与桌面布局快照（`v1.0.16`）**
+    - **按路径混合沙盒授权（[#124](https://github.com/Kianuni/Erosion-CN/issues/124)）**：在 `iOS 26.0 - 27.2.1` 及 `27.3 beta 1` 上保持 `MobileGestalt`、`/var/containers/*` 与 `/var/mobile/Containers/*` 继续走 `worse_query` 通道的同时，对 `worse_query` 无法授权的非容器路径（`/var/mobile/Library/Preferences`、`/var/mobile/Library/SpringBoard` 与 `/var/mobile/Media`）自动切换至内置的 `Splork (hotd0g)` 通道授权，使 `26.0 - 27.2.1` 设备同样完整支持「液态玻璃与帧率浮窗」「免电脑直写原生铃声」与「桌面布局快照」；
+    - **优化只读回退诊断信息**：当目标目录仅可读而未取得写入令牌时，直接在状态副标题展示底层授权返回码与原因，便于快速定位。
+
 ---
 
 ## English
@@ -326,3 +330,7 @@
       2. **Curated Liquid Glass & SpringBoard Controls**: Fine-grained toggles for glass specular motion, outer refraction, glass HDR highlights (fixing upstream's inverted boolean bug), glass Dock, Lock-Screen glass clock/buttons, unlock fly-in animation, Clock icon second hand, status-bar back breadcrumbs, and low-battery popup suppression (excluding hazardous RTL mirroring and permanent lock-disable flags);
       3. **Binary Plist Fidelity & In-Place Atomic Write**: Preserves native binary plist format and `CFBoolean` types with `SHA-256` initial backup, readback verification, and `writeFileAtomically` in-place writes;
     - **Faster `iOS 27.2+` Container ID Lookup (`InfoHelpers.swift`)**: Added parsing for `com.apple.containermanager.identity` extended attributes on `iOS 27.2+` prior to `.metadata.plist` fallback.
+
+31. **Hybrid Per-Path Sandbox Routing on `iOS 26.0 - 27.2.1` for Liquid Glass/Metal HUD, Custom Ringtones & Icon Layouts (`v1.0.16`)**
+    - **Hybrid `worse_query` + `Splork` Routing ([#124](https://github.com/Kianuni/Erosion-CN/issues/124))**: Keeps `MobileGestalt`, `/var/containers/*`, and `/var/mobile/Containers/*` on `worse_query` across `iOS 26.0 - 27.2.1` and `27.3 beta 1`, while automatically routing non-container `/var/mobile/Library` and `/var/mobile/Media` paths through `Splork (hotd0g)` so Liquid Glass & Metal HUD preferences, PC-free custom ringtones, and SpringBoard layout snapshots work seamlessly on `26.0 - 27.2.1` as well;
+    - **Improved Read-Only Fallback Diagnostics**: Displays exact grant return codes whenever a preference plist loads read-only without write access.

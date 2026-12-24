@@ -542,11 +542,13 @@ struct MediaAndSpringBoardView: View {
     private func refreshRingtoneEnvironment() async {
         isProbingMedia = true
         let res = await wq.grantAccessAsync(path: Self.mediaRootPath, requireWrite: true)
-        if fm.fileExists(atPath: Self.ringtonesDirPath) {
-            _ = await wq.grantAccessAsync(path: Self.ringtonesDirPath, requireWrite: true)
-        }
-        if fm.fileExists(atPath: Self.iTunesDirPath) {
-            _ = await wq.grantAccessAsync(path: Self.iTunesDirPath, requireWrite: true)
+        if !fm.isWritableFile(atPath: Self.mediaRootPath) {
+            if fm.fileExists(atPath: Self.ringtonesDirPath) {
+                _ = await wq.grantAccessAsync(path: Self.ringtonesDirPath, requireWrite: true)
+            }
+            if fm.fileExists(atPath: Self.iTunesDirPath) {
+                _ = await wq.grantAccessAsync(path: Self.iTunesDirPath, requireWrite: true)
+            }
         }
         let writable = fm.isWritableFile(atPath: Self.mediaRootPath) || fm.isWritableFile(atPath: Self.ringtonesDirPath)
         mediaWritable = writable
@@ -557,8 +559,8 @@ struct MediaAndSpringBoardView: View {
             )
         } else {
             mediaStatusNote = Bi(
-                "直写系统铃声库需 iOS 27.3+ (Splork) 媒体沙盒支持（当前返回：\(res.1)）",
-                "Direct install requires iOS 27.3+ Media access (code: \(res.1))"
+                "未能获取 /var/mobile/Media 写入权限（返回码：\(res.1) · \(res.2)）",
+                "Could not obtain /var/mobile/Media write access (code: \(res.1) · \(res.2))"
             )
         }
         loadInstalledRingtones()
@@ -832,7 +834,9 @@ struct MediaAndSpringBoardView: View {
     private func refreshSpringBoardEnvironment() async {
         isProbingSB = true
         let res = await wq.grantAccessAsync(path: Self.springBoardDirPath, requireWrite: true)
-        if fm.fileExists(atPath: Self.iconStatePath) {
+        if fm.fileExists(atPath: Self.iconStatePath),
+           !fm.isWritableFile(atPath: Self.iconStatePath),
+           !fm.isWritableFile(atPath: Self.springBoardDirPath) {
             _ = await wq.grantAccessAsync(path: Self.iconStatePath, requireWrite: true)
         }
         sbReadable = fm.isReadableFile(atPath: Self.iconStatePath)

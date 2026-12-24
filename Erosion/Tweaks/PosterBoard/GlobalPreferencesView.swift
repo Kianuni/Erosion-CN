@@ -353,8 +353,11 @@ struct GlobalPreferencesView: View {
         defer { isLoading = false }
 
         let dirGrant = await wq.grantAccessAsync(path: Self.prefsDirPath, requireWrite: true)
-        if fm.fileExists(atPath: Self.prefsFilePath) {
-            _ = await wq.grantAccessAsync(path: Self.prefsFilePath, requireWrite: true)
+        var lastGrant = dirGrant
+        if fm.fileExists(atPath: Self.prefsFilePath),
+           !fm.isWritableFile(atPath: Self.prefsFilePath),
+           !fm.isWritableFile(atPath: Self.prefsDirPath) {
+            lastGrant = await wq.grantAccessAsync(path: Self.prefsFilePath, requireWrite: true)
         }
 
         let fileURL = URL(fileURLWithPath: Self.prefsFilePath)
@@ -367,8 +370,8 @@ struct GlobalPreferencesView: View {
               !data.isEmpty,
               let mutableObj = (try? PropertyListSerialization.propertyList(from: data, options: [.mutableContainersAndLeaves], format: nil)) as? NSMutableDictionary else {
             statusNote = Bi(
-                "读取 .GlobalPreferences.plist 需 iOS 27.3+ (/var/mobile/Library) 沙盒权限（返回码：\(dirGrant.1)）",
-                "Requires iOS 27.3+ /var/mobile/Library access (code: \(dirGrant.1))"
+                "读取 .GlobalPreferences.plist 失败（授权返回：\(lastGrant.1) · \(lastGrant.2)）",
+                "Unable to read .GlobalPreferences.plist (code: \(lastGrant.1) · \(lastGrant.2))"
             )
             return
         }
@@ -394,10 +397,17 @@ struct GlobalPreferencesView: View {
         rawMutablePlist = mutableObj
         baselineDict = swiftDict
         workingDict = swiftDict
-        statusNote = Bi(
-            "已加载 \(swiftDict.count) 项系统全局键值\(hasBackupOnDisk ? " · 初始备份已锁定" : "")",
-            "Loaded \(swiftDict.count) global preference entries\(hasBackupOnDisk ? " · backup saved" : "")"
-        )
+        if isWritable {
+            statusNote = Bi(
+                "已加载 \(swiftDict.count) 项系统全局键值\(hasBackupOnDisk ? " · 初始备份已锁定" : "")",
+                "Loaded \(swiftDict.count) global preference entries\(hasBackupOnDisk ? " · backup saved" : "")"
+            )
+        } else {
+            statusNote = Bi(
+                "仅只读加载 \(swiftDict.count) 项键值（写入授权未通过：\(lastGrant.1) · \(lastGrant.2)）",
+                "Read-only (\(swiftDict.count) entries; write grant failed: \(lastGrant.1) · \(lastGrant.2))"
+            )
+        }
     }
 
     private func commitChanges() {

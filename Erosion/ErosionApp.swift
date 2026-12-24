@@ -103,8 +103,8 @@ struct ErosionApp: App {
                         : "[*] (splork) 当前系统已修复 worse_query，沙盒授权自动切换至 Splork (hotd0g) 兼容通道。")
                 } else {
                     print(LocalizationManager.isEnglish
-                        ? "[*] (wq) Sandbox access uses the legacy worse_query route."
-                        : "[*] (wq) 沙盒授权使用 worse_query 通道。")
+                        ? "[*] (wq) Sandbox access uses worse_query for containers, with hybrid Splork routing for /var/mobile/Library & Media."
+                        : "[*] (wq) 容器路径使用 worse_query 通道，非容器 /var/mobile/Library 与 Media 自动混合走 Splork 通道。")
                 }
                 if isRunningInLiveContainer() {
                     print(LocalizationManager.isEnglish
