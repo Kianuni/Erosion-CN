@@ -176,6 +176,10 @@
     - **按路径混合沙盒授权（[#124](https://github.com/Kianuni/Erosion-CN/issues/124)）**：在 `iOS 26.0 - 27.2.1` 及 `27.3 beta 1` 上保持 `MobileGestalt`、`/var/containers/*` 与 `/var/mobile/Containers/*` 继续走 `worse_query` 通道的同时，对 `worse_query` 无法授权的非容器路径（`/var/mobile/Library/Preferences`、`/var/mobile/Library/SpringBoard` 与 `/var/mobile/Media`）自动切换至内置的 `Splork (hotd0g)` 通道授权，使 `26.0 - 27.2.1` 设备同样完整支持「液态玻璃与帧率浮窗」「免电脑直写原生铃声」与「桌面布局快照」；
     - **优化只读回退诊断信息**：当目标目录仅可读而未取得写入令牌时，直接在状态副标题展示底层授权返回码与原因，便于快速定位。
 
+32. **打通 `PhotosFileProvider` 对 `/var/mobile/Library` 的写入授权，并消除增删自定义广告项时的全盘重复扫描（`v1.0.17`）**
+    - **修复 `/var/mobile/Library` 写入被硬编码前缀拦截（[#124](https://github.com/Kianuni/Erosion-CN/issues/124) / [#128](https://github.com/Kianuni/Erosion-CN/issues/128)）**：移除 `Hotd0gShim` 内 `hd_photos_grant` 仅放行 `Media` 与 `Containers` 的硬编码白名单，覆盖整个 `/private/var/mobile` 及 `Library/Preferences`、`Library/SpringBoard` 子路径，使普通自签环境下 `iOS 26.0 - 27.4 beta` 的「液态玻璃与帧率浮窗」与「桌面布局快照」均可正常写入；
+    - **自定义广告监控项增量同步，告别重复全盘重扫发热（[#127](https://github.com/Kianuni/Erosion-CN/issues/127)）**：删除或从嗅探器添加自定义广告路径时，改为内存 `O(1)` 就地移除与单路径增量刷新，不再反复遍历全机所有应用容器。
+
 ---
 
 ## English
@@ -334,3 +338,7 @@
 31. **Hybrid Per-Path Sandbox Routing on `iOS 26.0 - 27.2.1` for Liquid Glass/Metal HUD, Custom Ringtones & Icon Layouts (`v1.0.16`)**
     - **Hybrid `worse_query` + `Splork` Routing ([#124](https://github.com/Kianuni/Erosion-CN/issues/124))**: Keeps `MobileGestalt`, `/var/containers/*`, and `/var/mobile/Containers/*` on `worse_query` across `iOS 26.0 - 27.2.1` and `27.3 beta 1`, while automatically routing non-container `/var/mobile/Library` and `/var/mobile/Media` paths through `Splork (hotd0g)` so Liquid Glass & Metal HUD preferences, PC-free custom ringtones, and SpringBoard layout snapshots work seamlessly on `26.0 - 27.2.1` as well;
     - **Improved Read-Only Fallback Diagnostics**: Displays exact grant return codes whenever a preference plist loads read-only without write access.
+
+32. **Fixed `PhotosFileProvider` Write Grant for `/var/mobile/Library` & Eliminated Full-Disk Rescans on Custom Ad Rule Edits (`v1.0.17`)**
+    - **Fixed Hardcoded Prefix Rejection on `/var/mobile/Library` ([#124](https://github.com/Kianuni/Erosion-CN/issues/124) / [#128](https://github.com/Kianuni/Erosion-CN/issues/128))**: Expanded `hd_photos_grant` in `Hotd0gShim` from `Media` / `Containers` only to all `/private/var/mobile` subpaths (including `Library/Preferences` and `Library/SpringBoard`), enabling *Glass & Metal HUD* and *Home-Screen Icon Layout Snapshots* writes under standard sideload signatures across `iOS 26.0 - 27.4 beta`;
+    - **Incremental In-Memory Sync for Custom Ad Watch Rules ([#127](https://github.com/Kianuni/Erosion-CN/issues/127))**: Removing or adding custom splash-ad paths now updates `AdCacheBlockerView` in-place / per-path instead of re-scanning all `200+` app containers on every edit.

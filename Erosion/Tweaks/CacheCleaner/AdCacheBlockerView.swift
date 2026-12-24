@@ -398,6 +398,7 @@ nonisolated struct AdCacheFolderItem: Identifiable, Hashable, Sendable {
     let sdkNameEN: String
     let isDirectory: Bool
     var isCustomRule: Bool
+    var isBuiltInRule: Bool = false
     var isContainerWhitelisted: Bool
     var isPathWhitelisted: Bool
     var cachedBytes: Int64
@@ -1066,6 +1067,7 @@ struct AdCacheBlockerView: View {
     @State private var showAddCustomSheet = false
     @State private var showWhitelistSheet = false
     @State private var showSmartSnifferSheet = false
+    @State private var hasCompletedInitialScan = false
     @State private var whitelistRulesCount = AdWhitelistStore.shared.rulesSnapshot().count
 
     private static var isEn: Bool { LocalizationManager.isEnglish }
@@ -1807,23 +1809,19 @@ struct AdCacheBlockerView: View {
             AdSmartSnifferSheet(
                 existingCanonicalPaths: Set(allEntries.flatMap { $0.items.map { AdCustomWatchStore.canonicalVarPath($0.fullPath) } }),
                 onRulesMutated: {
-                    if !isScanning && !isOperating {
-                        scanAdFolders()
-                    }
+                    syncCustomRulesIncrementally(refreshExistingCustomDiskState: true)
                 }
             )
         }
         .onReceive(NotificationCenter.default.publisher(for: AdCustomWatchStore.didChangeNotification)) { _ in
-            if !isScanning && !isOperating {
-                scanAdFolders()
-            }
+            syncCustomRulesIncrementally(refreshExistingCustomDiskState: false)
         }
         .onReceive(NotificationCenter.default.publisher(for: AdWhitelistStore.didChangeNotification)) { _ in
             refreshWhitelistFlagsAndAutoUnlockIfNeeded()
         }
         .onAppear {
             whitelistRulesCount = AdWhitelistStore.shared.rulesSnapshot().count
-            if allEntries.isEmpty && !isScanning && !isOperating {
+            if !hasCompletedInitialScan && !isScanning && !isOperating {
                 scanAdFolders()
             }
         }
@@ -2127,6 +2125,7 @@ struct AdCacheBlockerView: View {
                 guard self.activeScanToken?.id == token.id else { return }
                 self.allEntries = finalEntries
                 self.scanCompletedCount = finalCompleted
+                self.hasCompletedInitialScan = true
                 self.isScanning = false
                 self.isStopping = false
             }
@@ -2168,19 +2167,89 @@ struct AdCacheBlockerView: View {
     private func removeCustomItem(_ item: AdCacheFolderItem, in entry: AppAdCacheEntry) {
         guard !isScanning && !isOperating else { return }
         if item.isLockedReadOnly {
+            busyFolderID = item.id
             isOperating = true
             DispatchQueue.global(qos: .userInitiated).async {
-                _ = Self.setAdTargetLocked(item: item, containerURL: entry.containerURL, locked: false)
-                AdCustomWatchStore.shared.remove(fullPath: item.fullPath)
+                let outcome = Self.setAdTargetLocked(item: item, containerURL: entry.containerURL, locked: false)
                 DispatchQueue.main.async {
+                    busyFolderID = nil
                     isOperating = false
+                    if item.isBuiltInRule && outcome.ok {
+                        updateFolderState(
+                            appID: entry.id,
+                            folderID: item.id,
+                            mode: outcome.mode,
+                            bytes: outcome.bytes,
+                            hasSentinel: outcome.hasSentinel
+                        )
+                    }
+                    AdCustomWatchStore.shared.remove(fullPath: item.fullPath)
+                    syncCustomRulesIncrementally(refreshExistingCustomDiskState: false)
                     Haptic.shared.notify(.success)
-                    scanAdFolders()
+                    ErosionManager.shared.refreshFiles.toggle()
                 }
             }
         } else {
             AdCustomWatchStore.shared.remove(fullPath: item.fullPath)
+            syncCustomRulesIncrementally(refreshExistingCustomDiskState: false)
             Haptic.shared.play(.soft)
+        }
+    }
+
+    /// Synchronizes custom watch-list additions or removals in memory / single-container scope
+    /// without re-scanning all 200+ installed app containers.
+    private func syncCustomRulesIncrementally(refreshExistingCustomDiskState: Bool) {
+        guard hasCompletedInitialScan && !isScanning else { return }
+        let customRules = AdCustomWatchStore.shared.rulesSnapshot()
+        let activeCustomPaths = Set(customRules.map { AdCustomWatchStore.canonicalVarPath($0.fullPath) })
+
+        var pruned = allEntries
+        var didMutateInMemory = false
+        for eIdx in pruned.indices {
+            var nextItems: [AdCacheFolderItem] = []
+            nextItems.reserveCapacity(pruned[eIdx].items.count)
+            for var item in pruned[eIdx].items {
+                let itemCanon = AdCustomWatchStore.canonicalVarPath(item.fullPath)
+                if item.isCustomRule && !activeCustomPaths.contains(itemCanon) {
+                    didMutateInMemory = true
+                    if item.isBuiltInRule {
+                        item.isCustomRule = false
+                        nextItems.append(item)
+                    }
+                } else {
+                    nextItems.append(item)
+                }
+            }
+            pruned[eIdx].items = nextItems
+        }
+
+        if didMutateInMemory {
+            allEntries = Self.sortedEntries(pruned)
+        }
+
+        let presentCustomPaths = Set(
+            pruned.flatMap { $0.items.filter(\.isCustomRule).map { AdCustomWatchStore.canonicalVarPath($0.fullPath) } }
+        )
+        let rulesToLoad = refreshExistingCustomDiskState
+            ? customRules
+            : customRules.filter { !presentCustomPaths.contains(AdCustomWatchStore.canonicalVarPath($0.fullPath)) }
+
+        guard !rulesToLoad.isEmpty else { return }
+
+        let snapshot = allEntries
+        DispatchQueue.global(qos: .userInitiated).async {
+            var working = snapshot
+            Self.mergeCustomRules(
+                rulesToLoad,
+                into: &working,
+                refreshExisting: refreshExistingCustomDiskState,
+                cancelFlag: AdScanCancellationFlag()
+            )
+            let sorted = Self.sortedEntries(working)
+            DispatchQueue.main.async {
+                guard !self.isScanning else { return }
+                self.allEntries = sorted
+            }
         }
     }
 
@@ -2482,6 +2551,7 @@ struct AdCacheBlockerView: View {
     private static func mergeCustomRules(
         _ rules: [CustomAdWatchRule],
         into entries: inout [AppAdCacheEntry],
+        refreshExisting: Bool = false,
         cancelFlag: AdScanCancellationFlag
     ) {
         for rule in rules {
@@ -2507,8 +2577,23 @@ struct AdCacheBlockerView: View {
 
             let containerID = containerURL.lastPathComponent
             if let entryIdx = entries.firstIndex(where: { $0.id == containerID }) {
-                if let existingIdx = entries[entryIdx].items.firstIndex(where: { $0.id == canonPath }) {
+                if let existingIdx = entries[entryIdx].items.firstIndex(where: { AdCustomWatchStore.canonicalVarPath($0.fullPath) == canonPath }) {
                     entries[entryIdx].items[existingIdx].isCustomRule = true
+                    if refreshExisting,
+                       let refreshed = inspectMatchedAdTarget(
+                           targetURL: targetURL,
+                           containerRootStd: containerRoot,
+                           sdkZH: entries[entryIdx].items[existingIdx].isBuiltInRule ? entries[entryIdx].items[existingIdx].sdkNameZH : noteZH,
+                           sdkEN: entries[entryIdx].items[existingIdx].isBuiltInRule ? entries[entryIdx].items[existingIdx].sdkNameEN : noteEN,
+                           isCustomRule: true,
+                           isContainerWhitelisted: entries[entryIdx].isAppWhitelisted,
+                           cancelFlag: cancelFlag
+                       ) {
+                        let keepBuiltIn = entries[entryIdx].items[existingIdx].isBuiltInRule
+                        var updated = refreshed
+                        updated.isBuiltInRule = keepBuiltIn
+                        entries[entryIdx].items[existingIdx] = updated
+                    }
                     continue
                 }
                 if let item = inspectMatchedAdTarget(
@@ -2703,6 +2788,7 @@ struct AdCacheBlockerView: View {
             sdkNameEN: sdkEN,
             isDirectory: isDir,
             isCustomRule: isCustomRule,
+            isBuiltInRule: !isCustomRule,
             isContainerWhitelisted: isContainerWhitelisted,
             isPathWhitelisted: pathWhitelisted,
             cachedBytes: sizeBytes,
