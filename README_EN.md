@@ -87,7 +87,7 @@ While it began as a Simplified Chinese fork, it has evolved into an engineering-
 
 - **iOS / iPadOS 27.0 – 27.2.1 & 27.3 beta 1**: Legacy `worse_query` route — full support (including `MobileGestalt` read/write and `CacheData` slot unlocks).
 - **iOS / iPadOS 27.3 beta 2+, 27.3 final / 27.3.x & 27.4 beta**: Automatically switches to the **Splork (hotd0g)** route for `MobileGestalt` read/write and `/var/mobile` app data, `AppGroup`, and media directory access (other non-`MobileGestalt` `/var/containers` system or bundle paths are unavailable).
-  - ⚠️ **Signing requirement**: Use a signing tool that preserves/injects at least one valid `App Group` entitlement (SideStore / AltStore / Feather / Sideloadly, etc.).
+  - ⚠️ **Signing requirement**: Keep at least one valid `App Group` entitlement; on `27.3+` (or for `/var/mobile/Library` tweaks), keep Apple's built-in *Shortcuts* app installed and ensure your signature includes the `Siri` entitlement (free personal Apple IDs via SideStore / AltStore / Feather work out of the box; in certificate signers like 全能签 / ESign / LCSign, expand `Bundle Identifier` and enable **Use Certificate Bundle ID** so the explicit profile with Siri capability is used instead of a wildcard profile).
   - ⚠️ **LiveContainer**: On `27.3+` the active container is protected; if running inside LiveContainer, prepare an additional empty fallback `App Group`.
   - ⚠️ **China (`CH/A`) generative limitation (`27.3 beta 1` and `27.3 final`)**: writes and most features work, but **generative cloud features (High-Quality Clean Up / Extend / Reframe, Camera `SIRI`) are blocked locally or switched to the local Qwen policy** (log: `Eligibility returned no CN region policy on a CH region code device`) and cannot be bypassed via MobileGestalt. Stay on / return to iOS 27.2.x if you need them. See FAQ #2.
 - **iOS / iPadOS 26.0 – 26.7.2**: Partial support (PosterBoard wallpapers, Keypad themes, Lock Screen footnote, container browser, and read-only diagnostics; iOS 26 sandbox blocks writing to `com.apple.MobileGestalt.plist`). Builds **26.7.3+** also switch sandbox access to the Splork route.
@@ -117,7 +117,7 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
 
 ### Option B: Manual IPA Sideloading
 
-1. Download the latest `Erosion_v1.0.17_Bilingual.ipa` from [Releases](https://github.com/Kianuni/Erosion-CN/releases/latest).
+1. Download the latest `Erosion_v1.0.18_Bilingual.ipa` from [Releases](https://github.com/Kianuni/Erosion-CN/releases/latest).
 2. Sideload with any signing tool that preserves/injects an `App Group` entitlement (check the Home log on first launch to confirm `(wq) Active App Group:` is non-empty).
 3. If your device is not already in English, Erosion will automatically switch to English; you can also toggle languages manually at any time under **Settings (gear icon) → App Language**.
 

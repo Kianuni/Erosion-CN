@@ -1825,6 +1825,11 @@ struct AdCacheBlockerView: View {
                 scanAdFolders()
             }
         }
+        .onDisappear {
+            if isScanning {
+                stopScan()
+            }
+        }
     }
 
     @ViewBuilder
@@ -2125,7 +2130,9 @@ struct AdCacheBlockerView: View {
                 guard self.activeScanToken?.id == token.id else { return }
                 self.allEntries = finalEntries
                 self.scanCompletedCount = finalCompleted
-                self.hasCompletedInitialScan = true
+                if !token.isCancelled {
+                    self.hasCompletedInitialScan = true
+                }
                 self.isScanning = false
                 self.isStopping = false
             }
@@ -2436,8 +2443,19 @@ struct AdCacheBlockerView: View {
         }
 
         let wasActive = wq.hasActiveAccess(path: url.path)
-        guard wq.grantAccess(path: url.path, requireWrite: false).0 else {
+        let grantRes = wq.grantAccess(path: url.path, requireWrite: false)
+        guard grantRes.0 else {
             deniedContainers.insert(normPath)
+            if grantRes.1 == -8 {
+                cancelFlag.cancel()
+                let errBody = grantRes.2
+                DispatchQueue.main.async {
+                    Alertinator.shared.alert(
+                        title: Bi("证书缺少 Siri 权限或未装「快捷指令」", "Missing Siri Entitlement or Shortcuts App"),
+                        body: errBody
+                    )
+                }
+            }
             return nil
         }
         defer {

@@ -375,6 +375,11 @@ struct CacheCleanerView: View {
                 scanCaches()
             }
         }
+        .onDisappear {
+            if isScanning {
+                stopScan()
+            }
+        }
     }
 
     private func confirmCleanSelected() {
@@ -549,8 +554,19 @@ struct CacheCleanerView: View {
 
         // Grant read access once per container and cache failures in deniedContainers
         let wasActive = wq.hasActiveAccess(path: url.path)
-        guard wq.grantAccess(path: url.path, requireWrite: false).0 else {
+        let grantRes = wq.grantAccess(path: url.path, requireWrite: false)
+        guard grantRes.0 else {
             deniedContainers.insert(normPath)
+            if grantRes.1 == -8 {
+                cancelFlag.cancel()
+                let errBody = grantRes.2
+                DispatchQueue.main.async {
+                    Alertinator.shared.alert(
+                        title: Bi("证书缺少 Siri 权限或未装「快捷指令」", "Missing Siri Entitlement or Shortcuts App"),
+                        body: errBody
+                    )
+                }
+            }
             return nil
         }
         defer {

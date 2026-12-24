@@ -950,6 +950,11 @@ struct GestaltView: View {
                                     "No usable App Group shared container is available in this signature, so MobileGestalt cannot be modified.\n\n• Certificate signers (全能签 / ESign / GBox): enable 'Use Certificate Bundle ID' so the Bundle ID matches the certificate profile's App Group, reinstall, and delete the old app icon;\n• Free personal signing: use SideStore / AltStore / Feather / Impactor."
                                 )
                             )
+                        } else if res.1 == -8 {
+                            Alertinator.shared.alert(
+                                title: Bi("证书缺少 Siri 权限或未装「快捷指令」（result: -8）", "Missing Siri Entitlement or Shortcuts App (result: -8)"),
+                                body: res.2
+                            )
                         } else {
                             Alertinator.shared.alert(title: L("获取 MobileGestalt 写入权限失败！"), body: L("错误码：\(res.1)（\(res.2)）。修改将无法保存生效，请尝试重启本应用后再试。"))
                         }
