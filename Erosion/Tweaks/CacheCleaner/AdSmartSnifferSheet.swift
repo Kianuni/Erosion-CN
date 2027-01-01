@@ -42,6 +42,27 @@ nonisolated struct PortableAdRuleBundle: Codable, Sendable {
     let rules: [PortableAdRuleEntry]
 }
 
+// Sniffed-candidate export (read-only snapshot; does not add rules or lock anything).
+nonisolated struct SniffedCandidateExportEntry: Codable, Sendable {
+    let bundleOrGroupID: String
+    let appTitle: String
+    let isAppGroup: Bool
+    let relativePath: String
+    let reason: String
+    let imageCount: Int
+    let videoCount: Int
+    let totalBytes: Int64
+    let isLockedNow: Bool
+}
+
+nonisolated struct SniffedCandidateExportBundle: Codable, Sendable {
+    let format: String
+    let version: Int
+    let exportedAt: String
+    let candidateCount: Int
+    let candidates: [SniffedCandidateExportEntry]
+}
+
 private struct SnifferImagePreviewItem: Identifiable {
     var id: String { url.path }
     let url: URL
@@ -59,6 +80,7 @@ struct AdSmartSnifferSheet: View {
     @State private var previewImageItem: SnifferImagePreviewItem?
     @State private var showJSONImporter = false
     @State private var busyID: String?
+    @State private var isLockingAll = false
 
     private static var isEn: Bool { LocalizationManager.isEnglish }
 
@@ -164,6 +186,21 @@ struct AdSmartSnifferSheet: View {
                         .buttonStyle(.bordered)
                     }
                     .padding(.vertical, 2)
+
+                    Button {
+                        lockAllCandidates()
+                    } label: {
+                        Label(
+                            isLockingAll
+                                ? Bi("正在一键锁死…", "Locking All...")
+                                : Bi("一键全部加入并锁死 (\(lockableCount))", "Add & Lock All (\(lockableCount))"),
+                            systemImage: "lock.shield.fill"
+                        )
+                        .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .disabled(candidates.isEmpty || isSniffing || isLockingAll)
                 } header: {
                     HeaderLabel(Bi("智能嗅探与跨机规则共享", "Smart Sniffer & Portable Rules"), symbol: "wand.and.rays")
                 }
@@ -329,14 +366,90 @@ struct AdSmartSnifferSheet: View {
         }
     }
 
+    // False positives that must never be locked by lock-all: Google data
+    // transport (name collides with GDT), crash-log dirs, and Bilibili's
+    // splash *config* dir (not ad material).
+    private static func isFalsePositive(_ item: SniffedAdCandidate) -> Bool {
+        let path = item.relativePath.lowercased()
+        let markers = [
+            "google-sdks-events",
+            "gdtcorflatfilestorage",
+            "gdtcrash",
+            "qumeng_crash_reports",
+            "uper_center_splash_config",
+        ]
+        if markers.contains(where: { path.contains($0) }) { return true }
+        // Generic crash-log directories.
+        let components = path.split(separator: "/")
+        return components.contains { $0.contains("crash") }
+    }
+
+    private var lockableCount: Int {
+        candidates.filter { !$0.isLockedNow && !Self.isFalsePositive($0) }.count
+    }
+
+    // One-tap: add every sniffed candidate as a custom rule and lock it,
+    // skipping whitelisted apps (incl. 什么值得买 / com.smzdm.client.ios)
+    // and false positives (see isFalsePositive).
+    private func lockAllCandidates() {
+        guard !isLockingAll, !candidates.isEmpty else { return }
+        let targets = candidates.filter { item in
+            !item.isLockedNow
+                && !Self.isFalsePositive(item)
+                && item.bundleOrGroupID.lowercased() != "com.smzdm.client.ios"
+                && !AdWhitelistStore.shared.isContainerWhitelisted(id: item.bundleOrGroupID, isAppGroup: item.isAppGroup)
+        }
+        let skipped = candidates.count - targets.count
+        guard !targets.isEmpty else {
+            Alertinator.shared.alert(
+                title: Bi("没有可锁死的候选", "Nothing to Lock"),
+                body: Bi("候选均已锁死或在白名单内（已跳过 \(skipped) 个）。", "All candidates are already locked or whitelisted (\(skipped) skipped).")
+            )
+            return
+        }
+        isLockingAll = true
+        for item in targets {
+            let note = Self.isEn ? item.reasonEN : item.reasonZH
+            AdCustomWatchStore.shared.addValidatedRule(canonicalPath: item.canonicalPath, note: note)
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            var lockedIDs = Set<String>()
+            for item in targets {
+                if AdCacheBlockerView.lockCustomPathImmediately(fullPath: item.fullPath, containerURL: item.containerURL) {
+                    lockedIDs.insert(item.id)
+                }
+            }
+            DispatchQueue.main.async {
+                for idx in candidates.indices where lockedIDs.contains(candidates[idx].id) {
+                    candidates[idx].isLockedNow = true
+                }
+                isLockingAll = false
+                onRulesMutated()
+                Haptic.shared.notify(lockedIDs.count == targets.count ? .success : .warning)
+                Alertinator.shared.alert(
+                    title: Bi("一键锁死完成", "Lock All Finished"),
+                    body: Bi(
+                        "共 \(targets.count) 个候选，锁死成功 \(lockedIDs.count) 个，失败 \(targets.count - lockedIDs.count) 个，跳过白名单/已锁/误报 \(skipped) 个。失败的多为目标 App 正在运行，杀掉后重试。",
+                        "\(lockedIDs.count) of \(targets.count) locked, \(targets.count - lockedIDs.count) failed, \(skipped) skipped (whitelist/already locked/false positives)."
+                    )
+                )
+            }
+        }
+    }
+
     // MARK: - Portable JSON Export / Import
 
     private func exportCustomRulesJSON() {
+        // Sniffed candidates export directly, without adding rules or locking.
+        if !candidates.isEmpty {
+            exportSniffedCandidatesJSON()
+            return
+        }
         let rules = AdCustomWatchStore.shared.rulesSnapshot()
         guard !rules.isEmpty else {
             Alertinator.shared.alert(
-                title: Bi("暂无自定义规则可导出", "No Custom Rules Yet"),
-                body: Bi("请先从下方嗅探结果点击「加入并锁死」，或手动添加自定义广告目录后再导出。", "Add or lock at least one custom splash rule before exporting.")
+                title: Bi("暂无数据可导出", "Nothing to Export Yet"),
+                body: Bi("请先等嗅探完成，列表里有候选目录后再导出。", "Wait for the sniff to finish and candidates to appear before exporting.")
             )
             return
         }
@@ -384,6 +497,47 @@ struct AdSmartSnifferSheet: View {
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         if let data = try? enc.encode(bundle) {
             let outURL = URL.temporaryDirectory.appendingPathComponent("Erosion_SplashAd_Rules.json")
+            try? fm.removeItem(at: outURL)
+            if (try? data.write(to: outURL, options: .atomic)) != nil {
+                presentShareSheet(with: outURL)
+            }
+        }
+    }
+
+    // One-tap export of the current sniffed candidates. Read-only: no rule is
+    // added and nothing is locked.
+    private func exportSniffedCandidatesJSON() {
+        guard !candidates.isEmpty else {
+            Alertinator.shared.alert(
+                title: Bi("暂无嗅探结果可导出", "No Sniffed Candidates Yet"),
+                body: Bi("请先等嗅探完成，列表里有候选目录后再导出。", "Wait for the sniff to finish and candidates to appear before exporting.")
+            )
+            return
+        }
+        let entries = candidates.map { item in
+            SniffedCandidateExportEntry(
+                bundleOrGroupID: item.bundleOrGroupID,
+                appTitle: item.displayAppTitle,
+                isAppGroup: item.isAppGroup,
+                relativePath: item.relativePath,
+                reason: Self.isEn ? item.reasonEN : item.reasonZH,
+                imageCount: item.imageCount,
+                videoCount: item.videoCount,
+                totalBytes: item.totalBytes,
+                isLockedNow: item.isLockedNow
+            )
+        }
+        let bundle = SniffedCandidateExportBundle(
+            format: "erosion-sniffed-candidates",
+            version: 1,
+            exportedAt: ISO8601DateFormatter().string(from: Date()),
+            candidateCount: entries.count,
+            candidates: entries
+        )
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        if let data = try? enc.encode(bundle) {
+            let outURL = URL.temporaryDirectory.appendingPathComponent("Erosion_SniffedCandidates.json")
             try? fm.removeItem(at: outURL)
             if (try? data.write(to: outURL, options: .atomic)) != nil {
                 presentShareSheet(with: outURL)
